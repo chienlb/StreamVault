@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://streamvault.local/schemas/entitlement.json",
+  "title": "Entitlement",
+  "type": "object",
+  "required": ["tier", "features", "deviceId", "licenseKeyMasked"],
+  "properties": {
+    "tier": { "enum": ["free", "pro", "lifetime"] },
+    "features": {
+      "type": "object",
+      "required": [
+        "maxConcurrent",
+        "batchDownload",
+        "convert",
+        "speedLimit",
+        "schedule",
+        "urlListImport"
+      ],
+      "properties": {
+        "maxConcurrent": { "type": "integer", "minimum": 1 },
+        "batchDownload": { "type": "boolean" },
+        "convert": { "type": "boolean" },
+        "speedLimit": { "type": "boolean" },
+        "schedule": { "type": "boolean" },
+        "urlListImport": { "type": "boolean" }
+      }
+    },
+    "expiresAt": { "type": ["string", "null"] },
+    "deviceId": { "type": "string" },
+    "licenseKeyMasked": { "type": "string" }
+  }
+}
