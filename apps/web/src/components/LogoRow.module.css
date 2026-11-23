@@ -1,0 +1,34 @@
+.section {
+  padding: 28px 0 8px;
+  border-top: 1px solid rgba(25, 23, 28, 0.06);
+  border-bottom: 1px solid rgba(25, 23, 28, 0.06);
+}
+
+.caption {
+  margin: 0 0 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 40px;
+  padding-bottom: 22px;
+}
+
+.row span {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: rgba(25, 23, 28, 0.28);
+  font-size: 1.05rem;
+  transition: color 180ms var(--ease);
+}
+
+.row span:hover {
+  color: rgba(25, 23, 28, 0.55);
+}

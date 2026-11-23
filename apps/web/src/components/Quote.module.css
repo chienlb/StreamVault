@@ -1,0 +1,21 @@
+.section {
+  padding-top: clamp(40px, 6vw, 80px);
+  padding-bottom: clamp(40px, 6vw, 80px);
+}
+
+.quote {
+  margin: 0;
+  text-align: center;
+}
+
+.quote p {
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  max-width: 14ch;
+  margin: 0 auto 22px;
+}
+
+.quote footer {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 550;
+}

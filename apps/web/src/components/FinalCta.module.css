@@ -1,0 +1,37 @@
+.section {
+  padding-top: 40px;
+}
+
+.panel {
+  background: linear-gradient(135deg, #efe8ff 0%, #ffffff 45%, #dff7ff 100%);
+  border-radius: 48px;
+  padding: clamp(40px, 8vw, 72px);
+  text-align: center;
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  box-shadow: var(--shadow-float);
+}
+
+.panel .display {
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  max-width: 12ch;
+}
+
+.panel .lead {
+  max-width: 34rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .panel {
+    border-radius: 32px;
+  }
+}
