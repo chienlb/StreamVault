@@ -1,0 +1,15 @@
+{
+  "name": "streamvault",
+  "private": true,
+  "version": "0.1.0",
+  "description": "StreamVault commercial video downloader monorepo",
+  "scripts": {
+    "desktop:dev": "npm --prefix apps/desktop/frontend run dev",
+    "desktop:build:frontend": "npm --prefix apps/desktop/frontend run build",
+    "license-api:dev": "npm --prefix apps/license-api run start:dev",
+    "license-api:seed": "npm --prefix apps/license-api run seed",
+    "web:dev": "npm --prefix apps/web run dev",
+    "web:build": "npm --prefix apps/web run build",
+    "shared:build": "npm --prefix packages/shared run build"
+  }
+}

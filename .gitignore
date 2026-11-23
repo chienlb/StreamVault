@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build
+dist/
+build/
+bin/
+*.exe
+*.dll
+*.syso
+apps/desktop/build/bin/
+apps/desktop/frontend/dist/
+
+# Env & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Data
+*.db
+*.db-journal
+data/
+tmp/
+apps/desktop/winres/
+
+# Logs
+*.log
+coverage/
+.wails/
+
+# Local tooling caches
+**/package-lock.json.bak
