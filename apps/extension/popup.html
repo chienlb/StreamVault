@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamVault Capture</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div>
+        <div class="logo">Stream<span>Vault</span></div>
+        <div class="sub">Capture · send to desktop</div>
+      </div>
+      <div id="bridge" class="bridge offline">Bridge…</div>
+    </header>
+
+    <div class="toolbar">
+      <button id="send-tab" class="btn primary">Send this page</button>
+      <button id="refresh" class="btn ghost">Refresh</button>
+      <button id="clear" class="btn ghost">Clear</button>
+    </div>
+
+    <div id="hint" class="hint">
+      Chỉ hiện media của <b>trang đang mở</b> (đổi trang → danh sách khác). Không trùng 1 file.
+      Giữ StreamVault mở.
+    </div>
+    <div id="page-hint" class="page-hint"></div>
+
+    <div id="list" class="list"></div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
