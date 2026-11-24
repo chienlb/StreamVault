@@ -6,7 +6,7 @@ export function Footer() {
       <div className={`container ${styles.inner}`}>
         <div className={styles.brand}>
           <strong>StreamVault</strong>
-          <p>Desktop downloads with SaaS licensing. Built to feel light.</p>
+          <p>Any-file desktop downloads with SaaS licensing. Built to feel light.</p>
         </div>
         <div className={styles.cols}>
           <div>

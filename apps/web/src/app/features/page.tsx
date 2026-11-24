@@ -7,7 +7,8 @@ import styles from "../marketing.module.css";
 
 export const metadata: Metadata = {
   title: "Features — StreamVault",
-  description: "Multi-chunk downloads, site extraction, resume, and freemium licensing.",
+  description:
+    "Multi-chunk downloads for any file type, site extraction, resume, and freemium licensing.",
 };
 
 export default function FeaturesPage() {
@@ -23,7 +24,7 @@ export default function FeaturesPage() {
               <span className="sticker sticker-cyan">drama</span>
             </>
           }
-          lead="Parallel HTTP chunks for any file type, yt-dlp for site pages, pause/resume, and licenses that stay out of the way."
+          lead="Parallel HTTP chunks for video, zip, pdf, iso, and more — plus yt-dlp for site pages, pause/resume, and licenses that stay out of the way."
         />
 
         <Features />

@@ -38,8 +38,8 @@ export default function LoginPage() {
             Manage licenses, devices, and download preferences from one place.
           </p>
           <div className={styles.chips}>
+            <span className={styles.chip}>Any file type</span>
             <span className={styles.chip}>Resume downloads</span>
-            <span className={styles.chip}>Device activations</span>
             <span className={styles.chip}>Pro unlocks</span>
           </div>
           <AuthPerks />

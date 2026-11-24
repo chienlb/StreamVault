@@ -14,11 +14,11 @@ const features = [
   },
   {
     title: "Site + direct files",
-    copy: "yt-dlp for YouTube/TikTok pages. Raw HTTP for direct CDN links.",
+    copy: "yt-dlp for video pages. Raw multi-chunk HTTP for any direct CDN file.",
   },
   {
     title: "No file proxy",
-    copy: "Customers pull bytes directly. You sell software — not bandwidth.",
+    copy: "Files download straight to your PC. We never relay the bytes.",
   },
   {
     title: "Freemium gates",
@@ -38,8 +38,8 @@ export function Features() {
           <div className="section-head">
             <span className="eyebrow">Details worth obsessing over</span>
             <h2 className="display">
-              Built for creators who{" "}
-              <span className="sticker sticker-lilac">ship</span>
+              Built for people who{" "}
+              <span className="sticker sticker-lilac">download</span>
             </h2>
           </div>
         </Reveal>

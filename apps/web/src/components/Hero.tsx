@@ -49,9 +49,9 @@ export function Hero() {
             }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
-            StreamVault is a playful desktop downloader for creators who want
-            pause/resume, batch power, and license-ready workflows — without
-            proxying a single video byte through your server.
+            StreamVault is a desktop downloader for any file — video, zip, pdf,
+            iso, and more. Multi-chunk HTTP, pause/resume, and batch power —
+            without proxying a single byte through your server.
           </motion.p>
 
           <motion.div

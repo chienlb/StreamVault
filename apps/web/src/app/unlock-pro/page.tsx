@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 };
 
 const perks = [
-  { title: "Higher concurrency", copy: "Run more downloads at once without babysitting the queue." },
-  { title: "Batch + URL lists", copy: "Drop a list of links and let StreamVault chew through them." },
-  { title: "Convert & schedule", copy: "Pro gates for format convert, schedules, and speed limits." },
+  { title: "Higher concurrency", copy: "Run more file downloads at once without babysitting the queue." },
+  { title: "Batch + URL lists", copy: "Drop a list of direct file links and let StreamVault chew through them." },
+  { title: "Convert & schedule", copy: "Pro gates for media convert, schedules, and speed limits." },
 ];
 
 export default function UnlockProPage() {

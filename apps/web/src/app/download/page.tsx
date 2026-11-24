@@ -22,7 +22,7 @@ export default function DownloadPage() {
               <span className="sticker sticker-lilac">wait</span>
             </>
           }
-          lead="Windows build with multi-chunk HTTP (up to 16 streams), yt-dlp for site pages, and a local extension bridge."
+          lead="Windows build with multi-chunk HTTP for any file (up to 16 parts), yt-dlp for site pages, and a local extension bridge."
           actions={
             <>
               <a className="pill pill-ink" href="#windows">
@@ -52,7 +52,7 @@ export default function DownloadPage() {
               <article className={styles.card}>
                 <h2 className={styles.h2}>Browser extension</h2>
                 <p className={styles.copy}>
-                  Capture complete media URLs on the active tab and send them to the
+                  Capture file and media URLs on the active tab and send them to the
                   desktop bridge on localhost.
                 </p>
                 <a className="pill pill-ghost" href="/docs#extension">

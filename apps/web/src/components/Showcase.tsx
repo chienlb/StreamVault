@@ -7,14 +7,14 @@ import styles from "./Showcase.module.css";
 const cards = [
   {
     title: "Queue that breathes",
-    copy: "Live speed, ETA, and progress with pause/resume that actually sticks.",
+    copy: "Live speed, ETA, and progress for every file — with pause/resume that sticks.",
     tone: "lilac",
     tag: "Core",
     visual: "progress",
   },
   {
     title: "Batch like a pro",
-    copy: "Drop a list of direct URLs and let StreamVault fan out the work.",
+    copy: "Drop a list of direct file URLs and let StreamVault fan out the work.",
     tone: "yellow",
     tag: "Pro",
     visual: "batch",
@@ -27,8 +27,8 @@ const cards = [
     visual: "license",
   },
   {
-    title: "Files stay local",
-    copy: "Bytes go straight to the customer machine. Your bandwidth stays calm.",
+    title: "Any file, local",
+    copy: "Video, zip, pdf, iso — straight to your machine, no proxy.",
     tone: "coral",
     tag: "Architecture",
     visual: "local",
@@ -94,8 +94,10 @@ export function Showcase() {
                     </div>
                   )}
                 </div>
-                <h3>{card.title}</h3>
-                <p>{card.copy}</p>
+                <div className={styles.cardBody}>
+                  <h3>{card.title}</h3>
+                  <p>{card.copy}</p>
+                </div>
               </motion.article>
             </Reveal>
           ))}

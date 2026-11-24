@@ -22,7 +22,7 @@ export default function PricingPage() {
               <span className="sticker">Serious</span> downloads.
             </>
           }
-          lead="Start free with two concurrent jobs. Unlock batch, convert, and higher concurrency when you’re ready."
+          lead="Start free with two concurrent jobs for any file type. Unlock batch, convert, and higher concurrency when you’re ready."
           actions={
             <a className="pill pill-ink" href="/download">
               Download free

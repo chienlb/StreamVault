@@ -13,7 +13,7 @@ export function Quote() {
               StreamVault gives you no excuse to skip{" "}
               <span className="sticker">polish</span>
             </p>
-            <footer>For indie makers shipping download tools that feel delightful.</footer>
+            <footer>For people who download any file type and still want it to feel delightful.</footer>
           </blockquote>
         </Reveal>
       </div>

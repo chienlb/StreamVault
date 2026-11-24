@@ -22,8 +22,8 @@ export function FinalCta() {
               <span className="sticker sticker-cyan">today</span>
             </h2>
             <p className="lead">
-              Free forever for light use. Upgrade when batch and convert become the
-              whole point.
+              Free forever for everyday files. Upgrade when batch queues and convert
+              become the whole point.
             </p>
             <div className={styles.actions}>
               <a className="pill pill-ink" href="#pricing">

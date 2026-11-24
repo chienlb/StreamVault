@@ -23,12 +23,12 @@ const sections = [
   {
     id: "sites",
     title: "Site pages",
-    body: "Paste a YouTube / TikTok / news video page. StreamVault uses yt-dlp (and FFmpeg when needed) to extract and merge streams.",
+    body: "Paste a YouTube / TikTok / news page when you need site extraction. StreamVault uses yt-dlp (and FFmpeg when needed). Direct file links use the multi-chunk HTTP engine instead.",
   },
   {
     id: "extension",
     title: "Browser extension",
-    body: "Load apps/extension as an unpacked Chrome/Edge extension. Open a page with media, then Send to StreamVault. Only the active tab’s captures are listed.",
+    body: "Load apps/extension as an unpacked Chrome/Edge extension. Open a page with downloadable files or media, then Send to StreamVault. Only the active tab’s captures are listed.",
   },
   {
     id: "license",
@@ -50,7 +50,7 @@ export default function DocsPage() {
               <span className="sticker sticker-lilac">downloading</span>
             </>
           }
-          lead="Short guides for install, multi-chunk HTTP, site extraction, and the capture extension."
+          lead="Short guides for install, multi-chunk downloads for any file, site extraction, and the capture extension."
         />
 
         <section className={`section ${styles.sectionTight}`}>

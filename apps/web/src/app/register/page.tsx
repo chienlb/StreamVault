@@ -38,7 +38,7 @@ export default function RegisterPage() {
             One account for licenses, devices, and download preferences across your studio.
           </p>
           <div className={styles.chips}>
-            <span className={styles.chip}>Free plan included</span>
+            <span className={styles.chip}>Any file type</span>
             <span className={styles.chip}>Windows desktop</span>
             <span className={styles.chip}>Extension bridge</span>
           </div>

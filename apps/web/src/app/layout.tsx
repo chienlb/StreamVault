@@ -18,7 +18,7 @@ const display = Inter_Tight({
 export const metadata: Metadata = {
   title: "StreamVault — Download without the drama",
   description:
-    "A playful desktop download manager for creators. Pause, resume, batch, and license-ready — inspired by motion-first craft.",
+    "Desktop download manager for any file type — video, archives, documents, and more. Multi-chunk HTTP, pause/resume, batch, and license-ready.",
 };
 
 export default function RootLayout({
