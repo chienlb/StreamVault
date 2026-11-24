@@ -14,6 +14,7 @@
     "web:dev": "npm --prefix apps/web run dev",
     "web:build": "npm --prefix apps/web run build",
     "shared:build": "npm --prefix packages/shared run build",
+    "brand:sync": "node scripts/sync-brand-icons.mjs",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },

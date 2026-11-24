@@ -9,14 +9,8 @@
   padding-bottom: 48px;
 }
 
-.brand strong {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.3rem;
-  letter-spacing: -0.04em;
-}
-
 .brand p {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: var(--muted);
   max-width: 28ch;
   line-height: 1.5;

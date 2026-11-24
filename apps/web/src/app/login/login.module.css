@@ -47,14 +47,9 @@
 }
 
 .logo {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: -0.04em;
-}
-
-.logo span {
-  color: var(--lavender-deep);
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .topActions {

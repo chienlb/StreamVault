@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { BrandLogo } from "./BrandLogo";
 import { HashLink } from "./HashLink";
 import { PromoBanner } from "./PromoBanner";
 import styles from "./Nav.module.css";
@@ -28,7 +29,7 @@ export function SiteHeader({ solid }: Props) {
       >
         <div className={`container ${styles.inner}`}>
           <Link href="/" className={styles.logo} aria-label="StreamVault home">
-            Stream<span>Vault</span>
+            <BrandLogo />
           </Link>
           <nav className={styles.links} aria-label="Primary">
             {sectionLinks.map((l) => (

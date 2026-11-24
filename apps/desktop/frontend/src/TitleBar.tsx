@@ -5,6 +5,7 @@ import {
   WindowMinimise,
   WindowToggleMaximise,
 } from "../wailsjs/runtime/runtime";
+import logoUrl from "./assets/logo.png";
 
 type Props = {
   subtitle: string;
@@ -51,9 +52,14 @@ export function TitleBar({
     <header className="chrome">
       <div className="chrome-drag" onDoubleClick={toggleMax}>
         <div className="chrome-brand">
-          <div className="chrome-mark" aria-hidden>
-            <span />
-          </div>
+          <img
+            className="chrome-mark"
+            src={logoUrl}
+            width={34}
+            height={34}
+            alt=""
+            aria-hidden
+          />
           <div className="chrome-titles">
             <div className="chrome-name">
               Stream<span>Vault</span>

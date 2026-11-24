@@ -33,10 +33,24 @@ body {
   background: linear-gradient(180deg, #faf8ff, #fff);
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mark {
+  flex-shrink: 0;
+  border-radius: 9px;
+  box-shadow: 0 6px 14px rgba(181, 147, 255, 0.35);
+}
+
 .logo {
   font-weight: 800;
   letter-spacing: -0.04em;
   font-size: 1.05rem;
+  line-height: 1.05;
 }
 
 .logo span {

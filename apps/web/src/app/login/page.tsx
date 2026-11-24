@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthPerks } from "@/components/AuthPerks";
+import { BrandLogo } from "@/components/BrandLogo";
 import { HashLink } from "@/components/HashLink";
 import { LoginForm } from "@/components/LoginForm";
 import styles from "./login.module.css";
@@ -18,7 +19,7 @@ export default function LoginPage() {
 
       <header className={styles.top}>
         <Link href="/" className={styles.logo} aria-label="StreamVault home">
-          Stream<span>Vault</span>
+          <BrandLogo />
         </Link>
         <div className={styles.topActions}>
           <Link className="pill pill-ghost" href="/register">

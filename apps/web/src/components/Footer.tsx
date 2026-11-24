@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "./BrandLogo";
 import { HashLink } from "./HashLink";
 import styles from "./Footer.module.css";
 
@@ -9,7 +10,7 @@ export function Footer() {
     <footer className={styles.footer}>
       <div className={`container ${styles.inner}`}>
         <div className={styles.brand}>
-          <strong>StreamVault</strong>
+          <BrandLogo />
           <p>Any-file desktop downloads with SaaS licensing. Built to feel light.</p>
         </div>
         <div className={styles.cols}>
