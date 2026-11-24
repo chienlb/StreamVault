@@ -1,0 +1,54 @@
+.wrap {
+  position: relative;
+  padding: clamp(56px, 10vw, 100px) 0 clamp(28px, 5vw, 48px);
+  overflow: hidden;
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.title {
+  font-size: clamp(2.6rem, 7vw, 4.4rem);
+  max-width: 14ch;
+}
+
+.lead {
+  max-width: 42ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.blobA {
+  width: 220px;
+  height: 220px;
+  right: 8%;
+  top: 10%;
+  background: var(--lavender);
+}
+
+.blobB {
+  width: 160px;
+  height: 160px;
+  left: 4%;
+  bottom: 0;
+  background: var(--cyan);
+  opacity: 0.28;
+}

@@ -1,0 +1,220 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 420px at 12% -10%, rgba(181, 147, 255, 0.28), transparent 60%),
+    radial-gradient(700px 380px at 92% 8%, rgba(125, 226, 255, 0.22), transparent 55%),
+    linear-gradient(180deg, #f7f4ff 0%, #fff 38%, #f2f1f3 100%);
+}
+
+.glow,
+.glowB {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.glow {
+  width: 280px;
+  height: 280px;
+  background: var(--lavender);
+  left: -60px;
+  bottom: 8%;
+}
+
+.glowB {
+  width: 220px;
+  height: 220px;
+  background: var(--yellow);
+  right: -40px;
+  bottom: 18%;
+  opacity: 0.28;
+}
+
+.top {
+  position: relative;
+  z-index: 2;
+  width: min(100% - 40px, 1040px);
+  margin: 0 auto;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logo {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.04em;
+}
+
+.logo span {
+  color: var(--lavender-deep);
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 40px, 1040px);
+  margin: clamp(12px, 3vw, 28px) auto clamp(40px, 6vw, 64px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 4vw, 48px);
+  align-items: start;
+}
+
+.copy {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding-top: 8px;
+}
+
+.title {
+  font-size: clamp(2.35rem, 4.8vw, 3.35rem);
+  max-width: 13ch;
+}
+
+.lead {
+  max-width: 38ch;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(25, 23, 28, 0.06);
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.perks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.perk {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(25, 23, 28, 0.05);
+  box-shadow: 0 8px 24px rgba(25, 23, 28, 0.04);
+}
+
+.perkMark {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #d9c7ff, var(--lavender));
+  box-shadow: 3px 3px 0 rgba(25, 23, 28, 0.1);
+}
+
+.perk strong {
+  display: block;
+  font-size: 0.92rem;
+  letter-spacing: -0.02em;
+}
+
+.perk p {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.formShell {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(25, 23, 28, 0.06);
+  border-radius: 32px;
+  padding: clamp(22px, 3.5vw, 34px);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(10px);
+}
+
+.formHead {
+  margin: 0 0 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.formHead h2 {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+.formHead p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+@media (max-width: 860px) {
+  .panel {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .copy {
+    order: 2;
+    text-align: left;
+    justify-items: start;
+  }
+
+  .formShell {
+    order: 1;
+  }
+
+  .title {
+    max-width: 16ch;
+  }
+
+  .lead {
+    max-width: 46ch;
+  }
+
+  .perks {
+    max-width: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .top,
+  .panel {
+    width: min(100% - 28px, 1040px);
+  }
+}

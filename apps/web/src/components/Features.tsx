@@ -5,24 +5,24 @@ import styles from "./Features.module.css";
 
 const features = [
   {
+    title: "Multi-chunk HTTP",
+    copy: "Up to 16 parallel Range connections for any file — video, zip, pdf, iso.",
+  },
+  {
     title: "HTTP Range resume",
     copy: "Pick up where you left off. Flaky Wi‑Fi meets stubborn downloads.",
   },
   {
+    title: "Site + direct files",
+    copy: "yt-dlp for YouTube/TikTok pages. Raw HTTP for direct CDN links.",
+  },
+  {
+    title: "No file proxy",
+    copy: "Customers pull bytes directly. You sell software — not bandwidth.",
+  },
+  {
     title: "Freemium gates",
     copy: "Free stays useful. Pro unlocks concurrency, batch, and convert.",
-  },
-  {
-    title: "Local history",
-    copy: "SQLite remembers jobs, settings, and your license cache.",
-  },
-  {
-    title: "No video proxy",
-    copy: "Customers pull files directly. You sell software — not bandwidth.",
-  },
-  {
-    title: "Update checks",
-    copy: "Manifest-aware releases keep the desktop app quietly current.",
   },
   {
     title: "Windows-first",
