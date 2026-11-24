@@ -29,14 +29,14 @@ func NewEngine() *Engine {
 			Timeout: 0,
 			Transport: &http.Transport{
 				Proxy:                 http.ProxyFromEnvironment,
-				MaxIdleConns:          64,
-				MaxIdleConnsPerHost:   16,
-				MaxConnsPerHost:       16,
+				MaxIdleConns:          128,
+				MaxIdleConnsPerHost:   32,
+				MaxConnsPerHost:       32,
 				IdleConnTimeout:       90 * time.Second,
 				TLSHandshakeTimeout:   15 * time.Second,
 				ExpectContinueTimeout: 1 * time.Second,
 				ForceAttemptHTTP2:     true,
-				DisableCompression:    true, // media is already compressed
+				DisableCompression:    true, // payloads are usually already compressed
 			},
 		},
 	}
@@ -69,7 +69,7 @@ func (e *Engine) Download(ctx context.Context, job *Job, onProgress ProgressFunc
 		return err
 	}
 	if isHTMLContentType(contentType) {
-		return fmt.Errorf("URL returned a web page (HTML), not a media file — paste a direct link ending in .mp4 / .mkv / .mp3, etc.")
+		return fmt.Errorf("URL returned a web page (HTML), not a downloadable file — paste a direct file link (.mp4, .zip, .pdf, …) or a supported site page")
 	}
 	job.SupportsRange = supportsRange
 	if total > 0 {
@@ -206,7 +206,7 @@ func (e *Engine) downloadAttempt(ctx context.Context, job *Job, offset int64, on
 		return fmt.Errorf("download failed: HTTP %d", resp.StatusCode)
 	}
 	if offset == 0 && isHTMLContentType(resp.Header.Get("Content-Type")) {
-		return fmt.Errorf("URL returned a web page (HTML), not a media file — paste a direct link ending in .mp4 / .mkv / .mp3, etc.")
+		return fmt.Errorf("URL returned a web page (HTML), not a downloadable file — paste a direct file link (.mp4, .zip, .pdf, …) or a supported site page")
 	}
 	if job.TotalBytes <= 0 {
 		if resp.StatusCode == http.StatusPartialContent {

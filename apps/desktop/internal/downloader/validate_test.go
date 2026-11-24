@@ -24,6 +24,12 @@ func TestChooseEngine(t *testing.T) {
 	if ChooseEngine("https://cdn.example.com/a.mp4") != EngineHTTP {
 		t.Fatal("mp4 → http")
 	}
+	if ChooseEngine("https://cdn.example.com/archive.zip") != EngineHTTP {
+		t.Fatal("zip → http")
+	}
+	if ChooseEngine("https://files.example.com/report.pdf") != EngineHTTP {
+		t.Fatal("pdf → http")
+	}
 	news := "https://nongnghiepmoitruong.vn/video/nong-dan-tphcm-tv842567.html"
 	if ChooseEngine(news) != EngineYTDLP {
 		t.Fatal("news video html → ytdlp generic")

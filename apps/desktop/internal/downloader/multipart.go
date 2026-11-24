@@ -12,24 +12,36 @@ import (
 )
 
 const (
-	multipartMinSize   = 4 * 1024 * 1024 // 4 MiB
-	multipartParts     = 8
-	multipartChunkSize = 1024 * 1024 // 1 MiB read buffer per part
+	multipartMinSize   = 1 * 1024 * 1024 // 1 MiB — any Range-capable file
+	multipartMaxParts  = 16
+	multipartChunkSize = 2 * 1024 * 1024 // 2 MiB read buffer per part
 )
 
-// downloadMultipart splits a Range-capable file across parallel connections.
+func multipartPartCount(total int64) int {
+	switch {
+	case total < 2*1024*1024:
+		return 2
+	case total < 16*1024*1024:
+		return 4
+	case total < 64*1024*1024:
+		return 8
+	case total < 256*1024*1024:
+		return 12
+	default:
+		return multipartMaxParts
+	}
+}
+
+// downloadMultipart splits a Range-capable file across parallel HTTP connections.
+// Works for any binary (video, zip, pdf, iso, …) when the server supports Range.
 func (e *Engine) downloadMultipart(ctx context.Context, job *Job, onProgress ProgressFunc) error {
 	total := job.TotalBytes
 	if total <= 0 || !job.SupportsRange {
 		return fmt.Errorf("multipart not applicable")
 	}
 
-	partCount := multipartParts
+	partCount := multipartPartCount(total)
 	partSize := total / int64(partCount)
-	if partSize < 512*1024 {
-		partCount = 4
-		partSize = total / int64(partCount)
-	}
 
 	f, err := os.OpenFile(job.TempPath, os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o644)
 	if err != nil {
@@ -59,12 +71,12 @@ func (e *Engine) downloadMultipart(ctx context.Context, job *Job, onProgress Pro
 		lastEmitMu.Lock()
 		defer lastEmitMu.Unlock()
 		now := time.Now()
-		if !force && now.Sub(lastEmit) < 200*time.Millisecond {
+		if !force && now.Sub(lastEmit) < 150*time.Millisecond {
 			return
 		}
 		elapsed := now.Sub(windowStart).Seconds()
 		wb := windowBytes.Swap(0)
-		if elapsed >= 0.4 {
+		if elapsed >= 0.35 {
 			job.BytesPerSec = int64(float64(wb) / elapsed)
 			windowStart = now
 		}
@@ -103,7 +115,7 @@ func (e *Engine) downloadMultipart(ctx context.Context, job *Job, onProgress Pro
 
 	done := make(chan struct{})
 	go func() {
-		ticker := time.NewTicker(250 * time.Millisecond)
+		ticker := time.NewTicker(200 * time.Millisecond)
 		defer ticker.Stop()
 		for {
 			select {
@@ -143,20 +155,60 @@ func (e *Engine) fetchRange(
 	windowBytes *atomic.Int64,
 	emit func(bool),
 ) error {
+	const maxPartRetries = 3
+	cursor := start
+	var lastErr error
+	for attempt := 0; attempt < maxPartRetries; attempt++ {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		n, err := e.fetchRangeOnce(ctx, rawURL, cursor, end, f, writeMu, downloaded, windowBytes, emit)
+		cursor += n
+		if err == nil && cursor > end {
+			return nil
+		}
+		if err == nil && cursor <= end {
+			// Short read — continue from cursor without counting as hard failure
+			lastErr = fmt.Errorf("short range body at %d/%d", cursor, end)
+			continue
+		}
+		lastErr = err
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(attempt+1) * 400 * time.Millisecond):
+		}
+	}
+	if cursor > end {
+		return nil
+	}
+	return lastErr
+}
+
+func (e *Engine) fetchRangeOnce(
+	ctx context.Context,
+	rawURL string,
+	start, end int64,
+	f *os.File,
+	writeMu *sync.Mutex,
+	downloaded *atomic.Int64,
+	windowBytes *atomic.Int64,
+	emit func(bool),
+) (int64, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	req.Header.Set("User-Agent", "StreamVault/0.1")
 	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, end))
 
 	resp, err := e.client.Do(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusPartialContent && resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("range %d-%d failed: HTTP %d", start, end, resp.StatusCode)
+		return 0, fmt.Errorf("range %d-%d failed: HTTP %d", start, end, resp.StatusCode)
 	}
 
 	buf := make([]byte, multipartChunkSize)
@@ -168,7 +220,7 @@ func (e *Engine) fetchRange(
 			_, werr := f.WriteAt(buf[:n], offset)
 			writeMu.Unlock()
 			if werr != nil {
-				return werr
+				return offset - start, werr
 			}
 			offset += int64(n)
 			downloaded.Add(int64(n))
@@ -176,16 +228,16 @@ func (e *Engine) fetchRange(
 			emit(false)
 		}
 		if readErr == io.EOF {
-			return nil
+			return offset - start, nil
 		}
 		if readErr != nil {
 			if ctx.Err() != nil {
-				return ctx.Err()
+				return offset - start, ctx.Err()
 			}
-			return readErr
+			return offset - start, readErr
 		}
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return offset - start, ctx.Err()
 		}
 	}
 }

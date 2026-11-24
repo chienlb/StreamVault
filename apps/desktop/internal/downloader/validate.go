@@ -110,21 +110,31 @@ var ephemeralCDNHosts = []string{
 	"akamaized.net",
 }
 
-var directMediaExt = []string{
-	".mp4", ".m4v", ".webm", ".mkv", ".mov",
-	".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus",
+// Direct file extensions downloaded via HTTP multipart (any file type, not only video).
+var directFileExt = []string{
+	".mp4", ".m4v", ".webm", ".mkv", ".mov", ".avi", ".flv", ".ts",
+	".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus", ".wma",
 	".m3u8", ".mpd",
+	".pdf", ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".tgz",
+	".iso", ".img", ".dmg", ".apk", ".ipa", ".exe", ".msi", ".deb", ".rpm",
+	".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".heic",
+	".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".csv", ".json",
+	".epub", ".mobi", ".psd", ".ai", ".sketch",
 }
 
-func hasDirectMediaExt(path string) bool {
+func hasDirectFileExt(path string) bool {
 	path = strings.ToLower(path)
-	// strip query already via url.Path
-	for _, ext := range directMediaExt {
+	for _, ext := range directFileExt {
 		if strings.HasSuffix(path, ext) {
 			return true
 		}
 	}
 	return false
+}
+
+// Deprecated name kept for older call sites.
+func hasDirectMediaExt(path string) bool {
+	return hasDirectFileExt(path)
 }
 
 // ChooseEngine returns http for direct files, ytdlp for site / article pages.
@@ -137,7 +147,7 @@ func ChooseEngine(raw string) string {
 	if hostMatches(host, siteExtractHosts) {
 		return EngineYTDLP
 	}
-	if hasDirectMediaExt(u.Path) {
+	if hasDirectFileExt(u.Path) {
 		return EngineHTTP
 	}
 	// News / CMS pages (e.g. …/video/….html) — yt-dlp generic extractor.
@@ -208,12 +218,30 @@ func extensionForContentType(ct string) string {
 		return ".wav"
 	case "application/pdf":
 		return ".pdf"
-	case "application/zip":
+	case "application/zip", "application/x-zip-compressed":
 		return ".zip"
+	case "application/x-rar-compressed", "application/vnd.rar":
+		return ".rar"
+	case "application/x-7z-compressed":
+		return ".7z"
+	case "application/gzip":
+		return ".gz"
+	case "application/x-tar":
+		return ".tar"
+	case "application/octet-stream":
+		return ""
+	case "application/msword":
+		return ".doc"
+	case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+		return ".docx"
 	case "image/jpeg":
 		return ".jpg"
 	case "image/png":
 		return ".png"
+	case "image/webp":
+		return ".webp"
+	case "image/gif":
+		return ".gif"
 	default:
 		return ""
 	}

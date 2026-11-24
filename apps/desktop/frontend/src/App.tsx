@@ -209,11 +209,11 @@ export default function App() {
       <main className="main">
         <form className="composer" onSubmit={onAdd}>
           <div className="composer-field">
-            <span className="composer-label">Video page or direct file URL</span>
+            <span className="composer-label">Site page or direct file URL</span>
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="YouTube / TikTok video or photo / direct .mp4"
+              placeholder="YouTube / TikTok / direct .mp4 .zip .pdf — multi-chunk HTTP"
               spellCheck={false}
               autoFocus
             />
