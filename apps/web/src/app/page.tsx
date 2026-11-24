@@ -1,3 +1,4 @@
+import { Download } from "@/components/Download";
 import { Features } from "@/components/Features";
 import { FinalCta } from "@/components/FinalCta";
 import { Footer } from "@/components/Footer";
@@ -19,6 +20,7 @@ export default function HomePage() {
         <Features />
         <Quote />
         <Pricing />
+        <Download />
         <FinalCta />
       </main>
       <Footer />

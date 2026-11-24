@@ -4,9 +4,9 @@ import { motion } from "framer-motion";
 import styles from "./Nav.module.css";
 
 const links = [
-  { href: "/features", label: "Features" },
-  { href: "/download", label: "Download" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/#product", label: "Features" },
+  { href: "/#download", label: "Download" },
+  { href: "/#pricing", label: "Pricing" },
   { href: "/unlock-pro", label: "Unlock Pro" },
 ];
 
@@ -17,8 +17,7 @@ type Props = {
 export function SiteHeader({ solid }: Props) {
   return (
     <motion.header
-      className={styles.nav}
-      style={solid ? { background: "rgba(255,255,255,0.94)" } : undefined}
+      className={`${styles.nav} ${solid ? styles.solid : ""}`}
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}

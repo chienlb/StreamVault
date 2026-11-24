@@ -62,8 +62,8 @@ export function Hero() {
             }}
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           >
-            <a className="pill pill-lavender" href="#pricing">
-              Try StreamVault free
+            <a className="pill pill-lavender" href="#download">
+              Download app
             </a>
             <a className="pill pill-ghost" href="#showcase">
               See the vibe

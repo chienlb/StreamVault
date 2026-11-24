@@ -11,7 +11,7 @@
 
 .card {
   position: relative;
-  background: #fff;
+  background: var(--surface);
   border-radius: 32px;
   padding: 28px 24px 24px;
   display: grid;
@@ -21,7 +21,7 @@
 }
 
 .featured {
-  background: linear-gradient(180deg, #fff 0%, var(--lavender-soft) 140%);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--lavender-soft) 140%);
   box-shadow: var(--shadow-float);
   transform: scale(1.02);
 }

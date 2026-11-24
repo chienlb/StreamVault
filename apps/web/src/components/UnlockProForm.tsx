@@ -124,7 +124,7 @@ export function UnlockProForm() {
           {tier ? (
             <>
               {" "}
-              <a href="/download">Download app</a>
+              <a href="/#download">Download app</a>
             </>
           ) : null}
         </p>
@@ -135,7 +135,7 @@ export function UnlockProForm() {
       </button>
 
       <p className={styles.footerNote}>
-        Need a key? <a href="/pricing">See plans</a>
+        Need a key? <a href="/#pricing">See plans</a>
         {" · "}
         Dev: <code>SV-PRO-DEV-0001</code>
       </p>

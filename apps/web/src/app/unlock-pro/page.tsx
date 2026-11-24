@@ -32,10 +32,10 @@ export default function UnlockProPage() {
           lead="Paste your license key to activate Pro or Lifetime. Then use the same key in the desktop app on your PC."
           actions={
             <>
-              <a className="pill pill-ink" href="/pricing">
+              <a className="pill pill-ink" href="/#pricing">
                 Compare plans
               </a>
-              <a className="pill pill-ghost" href="/download">
+              <a className="pill pill-ghost" href="/#download">
                 Get the app
               </a>
             </>

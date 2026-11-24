@@ -2,6 +2,8 @@
   --bg: #ffffff;
   --bg-mist: #f2f1f3;
   --bg-panel: #e5e4e7;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
   --ink: #19171c;
   --muted: #6e6e73;
   --lavender: #b593ff;
@@ -11,6 +13,8 @@
   --cyan: #7de2ff;
   --coral: #ff8f7a;
   --lime: #c8f26e;
+  --border: rgba(25, 23, 28, 0.08);
+  --nav-bg: rgba(255, 255, 255, 0.82);
   --radius-card: 40px;
   --radius-pill: 999px;
   --shadow-float: 0 30px 80px rgba(25, 23, 28, 0.12);

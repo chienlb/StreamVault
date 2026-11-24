@@ -22,7 +22,7 @@ export default function LoginPage() {
           <a className="pill pill-ghost" href="/register">
             Sign up
           </a>
-          <a className="pill pill-ink" href="/download">
+          <a className="pill pill-ink" href="/#download">
             Get app
           </a>
         </div>

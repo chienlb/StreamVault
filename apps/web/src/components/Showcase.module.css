@@ -1,5 +1,5 @@
 .section {
-  background: linear-gradient(180deg, #fff 0%, var(--bg-mist) 48%, #fff 100%);
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-mist) 48%, var(--bg) 100%);
 }
 
 .grid {
@@ -37,7 +37,7 @@
 
 .card p {
   margin: 0;
-  color: rgba(25, 23, 28, 0.72);
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
   font-size: 0.98rem;
   line-height: 1.45;
   max-width: 30ch;

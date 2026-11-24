@@ -86,7 +86,7 @@ export function Pricing() {
                 </ul>
                 <a
                   className={`pill ${plan.featured ? "pill-lavender" : "pill-ink"}`}
-                  href={plan.name === "Free" ? "/download" : "/unlock-pro"}
+                  href={plan.name === "Free" ? "/#download" : "/unlock-pro"}
                 >
                   {plan.cta}
                 </a>

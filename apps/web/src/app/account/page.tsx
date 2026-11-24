@@ -28,7 +28,7 @@ export default function AccountPage() {
               <a className="pill pill-ink" href="/login">
                 Log in
               </a>
-              <a className="pill pill-ghost" href="/pricing">
+              <a className="pill pill-ghost" href="/#pricing">
                 View plans
               </a>
             </>

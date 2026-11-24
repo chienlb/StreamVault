@@ -130,7 +130,7 @@ export function RegisterForm() {
           disabled={busy}
         />
         <span>
-          I agree to the <a href="/docs">terms</a>
+          I agree to the <a href="/#product">terms</a>
         </span>
       </label>
 

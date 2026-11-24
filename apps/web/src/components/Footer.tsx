@@ -11,14 +11,14 @@ export function Footer() {
         <div className={styles.cols}>
           <div>
             <h4>Product</h4>
-            <a href="/features">Features</a>
-            <a href="/download">Download</a>
-            <a href="/pricing">Pricing</a>
+            <a href="/#product">Features</a>
+            <a href="/#download">Download</a>
+            <a href="/#pricing">Pricing</a>
             <a href="/unlock-pro">Unlock Pro</a>
           </div>
           <div>
             <h4>Company</h4>
-            <a href="/docs">Docs</a>
+            <a href="/#product">Docs</a>
             <a href="/account">Account</a>
             <a href="/login">Log in</a>
             <a href="/register">Sign up</a>
