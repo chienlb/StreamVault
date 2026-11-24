@@ -48,6 +48,11 @@ export class PostgresLicenseStore implements LicenseStore {
     }> = [
       { key: "SV-FREE-DEV-0001", tier: "free", expiresAt: null },
       {
+        key: "SV-TRIAL-DEV-0001",
+        tier: "trial",
+        expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+      },
+      {
         key: "SV-PRO-DEV-0001",
         tier: "pro",
         expiresAt: new Date(Date.now() + 365 * 24 * 3600 * 1000),

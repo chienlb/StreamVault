@@ -72,6 +72,7 @@ wails build
 | Key | Tier |
 |-----|------|
 | `SV-FREE-DEV-0001` | free |
+| `SV-TRIAL-DEV-0001` | trial (7 days, Pro features) |
 | `SV-PRO-DEV-0001` | pro |
 | `SV-LIFE-DEV-0001` | lifetime |
 

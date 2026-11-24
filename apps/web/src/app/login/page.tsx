@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AuthPerks } from "@/components/AuthPerks";
+import { HashLink } from "@/components/HashLink";
 import { LoginForm } from "@/components/LoginForm";
 import styles from "./login.module.css";
 
@@ -15,16 +17,16 @@ export default function LoginPage() {
       <div className={styles.glowB} aria-hidden />
 
       <header className={styles.top}>
-        <a href="/" className={styles.logo} aria-label="StreamVault home">
+        <Link href="/" className={styles.logo} aria-label="StreamVault home">
           Stream<span>Vault</span>
-        </a>
+        </Link>
         <div className={styles.topActions}>
-          <a className="pill pill-ghost" href="/register">
+          <Link className="pill pill-ghost" href="/register">
             Sign up
-          </a>
-          <a className="pill pill-ink" href="/#download">
+          </Link>
+          <HashLink className="pill pill-ink" hash="download">
             Get app
-          </a>
+          </HashLink>
         </div>
       </header>
 

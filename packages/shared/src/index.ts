@@ -1,4 +1,4 @@
-export type LicenseTier = "free" | "pro" | "lifetime";
+export type LicenseTier = "free" | "trial" | "pro" | "lifetime";
 
 export type EntitlementFeatures = {
   maxConcurrent: number;
@@ -25,6 +25,14 @@ export const TIER_FEATURES: Record<LicenseTier, EntitlementFeatures> = {
     speedLimit: false,
     schedule: false,
     urlListImport: false,
+  },
+  trial: {
+    maxConcurrent: 8,
+    batchDownload: true,
+    convert: true,
+    speedLimit: true,
+    schedule: true,
+    urlListImport: true,
   },
   pro: {
     maxConcurrent: 8,

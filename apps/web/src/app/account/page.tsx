@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Footer } from "@/components/Footer";
+import { HashLink } from "@/components/HashLink";
 import { PageHero } from "@/components/PageHero";
 import { SiteHeader } from "@/components/SiteHeader";
 import styles from "../marketing.module.css";
@@ -25,12 +27,12 @@ export default function AccountPage() {
           lead="Sign in to view activations and plan details. Full account API wiring comes next."
           actions={
             <>
-              <a className="pill pill-ink" href="/login">
+              <Link className="pill pill-ink" href="/login">
                 Log in
-              </a>
-              <a className="pill pill-ghost" href="/#pricing">
+              </Link>
+              <HashLink className="pill pill-ghost" hash="pricing">
                 View plans
-              </a>
+              </HashLink>
             </>
           }
         />

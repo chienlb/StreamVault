@@ -1,12 +1,16 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
+import { HashLink } from "./HashLink";
 import styles from "./LoginForm.module.css";
 
 const API =
   process.env.NEXT_PUBLIC_LICENSE_API_URL?.replace(/\/$/, "") ||
   "http://localhost:3100";
+
+const TRIAL_KEY = "SV-TRIAL-DEV-0001";
 
 function deviceId() {
   if (typeof window === "undefined") return "web-pending";
@@ -20,6 +24,7 @@ function deviceId() {
 }
 
 export function UnlockProForm() {
+  const search = useSearchParams();
   const [licenseKey, setLicenseKey] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,6 +32,12 @@ export function UnlockProForm() {
   const [ok, setOk] = useState("");
   const [tier, setTier] = useState("");
   const id = useMemo(() => (typeof window !== "undefined" ? deviceId() : ""), []);
+
+  useEffect(() => {
+    if (search.get("plan") === "trial" && !licenseKey) {
+      setLicenseKey(TRIAL_KEY);
+    }
+  }, [search, licenseKey]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -124,7 +135,7 @@ export function UnlockProForm() {
           {tier ? (
             <>
               {" "}
-              <a href="/#download">Download app</a>
+              <HashLink hash="download">Download app</HashLink>
             </>
           ) : null}
         </p>
@@ -135,9 +146,11 @@ export function UnlockProForm() {
       </button>
 
       <p className={styles.footerNote}>
-        Need a key? <a href="/#pricing">See plans</a>
+        Need a key? <HashLink hash="pricing">See plans</HashLink>
         {" · "}
-        Dev: <code>SV-PRO-DEV-0001</code>
+        Trial: <code>SV-TRIAL-DEV-0001</code>
+        {" · "}
+        Pro: <code>SV-PRO-DEV-0001</code>
       </p>
     </motion.form>
   );

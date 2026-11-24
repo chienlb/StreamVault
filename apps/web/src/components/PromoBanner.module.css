@@ -1,0 +1,163 @@
+.banner {
+  position: relative;
+  z-index: 45;
+  color: var(--ink);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 180% at 0% 50%, rgba(255, 229, 102, 0.55), transparent 42%),
+    radial-gradient(90% 160% at 100% 0%, rgba(125, 226, 255, 0.45), transparent 45%),
+    linear-gradient(105deg, #efe8ff 0%, #f7f4ff 38%, #e8f9ff 100%);
+  border-bottom: 1px solid color-mix(in srgb, var(--lavender) 35%, transparent);
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  animation: sweep 4.8s var(--ease) infinite;
+  pointer-events: none;
+}
+
+@keyframes sweep {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 20px;
+  flex-wrap: wrap;
+  min-height: 52px;
+  padding: 12px 48px 12px 16px;
+}
+
+.pillTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #19171c;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 20px rgba(25, 23, 28, 0.18);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgba(200, 242, 110, 0.28);
+}
+
+.copy {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.code {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 2px 0 4px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(122, 64, 237, 0.18);
+  box-shadow: 0 6px 16px rgba(122, 64, 237, 0.1);
+  font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  color: var(--lavender-deep);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b593ff 0%, #7a40ed 100%);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  box-shadow: 0 10px 24px rgba(122, 64, 237, 0.35);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), filter 160ms var(--ease);
+}
+
+.cta:hover {
+  transform: translateY(-1px) scale(1.02);
+  filter: brightness(1.05);
+  box-shadow: 0 14px 28px rgba(122, 64, 237, 0.42);
+}
+
+.cta:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.cta svg {
+  flex-shrink: 0;
+}
+
+.close {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(25, 23, 28, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 140ms var(--ease), color 140ms var(--ease);
+}
+
+.close:hover {
+  background: #fff;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .inner {
+    padding: 12px 44px 12px 14px;
+    justify-content: flex-start;
+  }
+
+  .copy {
+    font-size: 0.88rem;
+    width: 100%;
+  }
+}

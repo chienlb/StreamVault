@@ -291,6 +291,7 @@ input {
   text-transform: uppercase;
 }
 
+.tier-tag.trial,
 .tier-tag.pro,
 .tier-tag.lifetime {
   background: var(--lavender-soft);

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { HashLink } from "./HashLink";
 import { Reveal } from "./Reveal";
 import styles from "./Download.module.css";
 
@@ -48,9 +49,9 @@ export function Download() {
                 <a className="pill pill-lavender" href="/register">
                   Download for Windows
                 </a>
-                <a className="pill pill-ghost" href="/#pricing">
+                <HashLink className="pill pill-ghost" hash="pricing">
                   See plans
-                </a>
+                </HashLink>
               </div>
               <p className={styles.meta}>Windows 10+ · WebView2 · Soft-launch builds via account</p>
             </motion.article>

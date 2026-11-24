@@ -27,6 +27,14 @@ export class MemoryLicenseStore implements LicenseStore, OnModuleInit {
         maxDevices: 1,
       },
       {
+        id: "mem-trial",
+        key: "SV-TRIAL-DEV-0001",
+        tier: "trial",
+        expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+        active: true,
+        maxDevices: 1,
+      },
+      {
         id: "mem-pro",
         key: "SV-PRO-DEV-0001",
         tier: "pro",

@@ -3,7 +3,7 @@ export const LICENSE_STORE = "LICENSE_STORE";
 export type LicenseRecord = {
   id: string;
   key: string;
-  tier: "free" | "pro" | "lifetime";
+  tier: "free" | "trial" | "pro" | "lifetime";
   expiresAt: Date | null;
   active: boolean;
   maxDevices: number;

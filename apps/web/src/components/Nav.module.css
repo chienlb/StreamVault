@@ -1,7 +1,10 @@
-.nav {
+.chrome {
   position: sticky;
   top: 0;
   z-index: 40;
+}
+
+.nav {
   backdrop-filter: blur(16px);
   background: var(--nav-bg);
   border-bottom: 1px solid var(--border);

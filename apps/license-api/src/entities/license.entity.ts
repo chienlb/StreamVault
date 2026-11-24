@@ -8,7 +8,7 @@ import {
 } from "typeorm";
 import { Activation } from "./activation.entity";
 
-export type LicenseTier = "free" | "pro" | "lifetime";
+export type LicenseTier = "free" | "trial" | "pro" | "lifetime";
 
 @Entity("licenses")
 export class License {

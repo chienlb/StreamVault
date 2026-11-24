@@ -10,7 +10,9 @@ export function LogoRow() {
     <section className={styles.section}>
       <div className="container">
         <Reveal>
-          <p className={styles.caption}>Built for anyone pulling big files — video, zip, pdf, and more</p>
+          <p className={styles.caption}>
+            Built for anyone pulling big files — video, zip, pdf, and more
+          </p>
           <div className={styles.row}>
             {logos.map((name) => (
               <span key={name}>{name}</span>

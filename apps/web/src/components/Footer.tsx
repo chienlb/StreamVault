@@ -1,3 +1,7 @@
+"use client";
+
+import Link from "next/link";
+import { HashLink } from "./HashLink";
 import styles from "./Footer.module.css";
 
 export function Footer() {
@@ -11,20 +15,21 @@ export function Footer() {
         <div className={styles.cols}>
           <div>
             <h4>Product</h4>
-            <a href="/#product">Features</a>
-            <a href="/#download">Download</a>
-            <a href="/#pricing">Pricing</a>
-            <a href="/unlock-pro">Unlock Pro</a>
+            <HashLink hash="product">Features</HashLink>
+            <HashLink hash="download">Download</HashLink>
+            <HashLink hash="pricing">Pricing</HashLink>
+            <Link href="/unlock-pro">Unlock Pro</Link>
           </div>
           <div>
             <h4>Company</h4>
-            <a href="/#product">Docs</a>
-            <a href="/account">Account</a>
-            <a href="/login">Log in</a>
-            <a href="/register">Sign up</a>
+            <HashLink hash="product">Docs</HashLink>
+            <Link href="/account">Account</Link>
+            <Link href="/login">Log in</Link>
+            <Link href="/register">Sign up</Link>
           </div>
           <div>
             <h4>Dev keys</h4>
+            <span>SV-TRIAL-DEV-0001</span>
             <span>SV-PRO-DEV-0001</span>
             <span>SV-LIFE-DEV-0001</span>
           </div>

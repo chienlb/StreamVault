@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { normalizeHash, stashHomeHash } from "@/lib/homeHash";
 
 type Props = {
   hash: string;
 };
 
-/** Keep legacy marketing routes; send them to home sections. */
+/** Keep legacy marketing routes; soft-navigate to home sections. */
 export function HomeRedirect({ hash }: Props) {
+  const router = useRouter();
+
   useEffect(() => {
-    const target = hash.startsWith("#") ? `/${hash}` : `/#${hash}`;
-    window.location.replace(target);
-  }, [hash]);
+    stashHomeHash(normalizeHash(hash));
+    router.replace("/");
+  }, [hash, router]);
 
   return null;
 }

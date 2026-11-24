@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
+import { HashLink } from "./HashLink";
+import { PromoBanner } from "./PromoBanner";
 import styles from "./Nav.module.css";
 
-const links = [
-  { href: "/#product", label: "Features" },
-  { href: "/#download", label: "Download" },
-  { href: "/#pricing", label: "Pricing" },
-  { href: "/unlock-pro", label: "Unlock Pro" },
+const sectionLinks = [
+  { hash: "product", label: "Features" },
+  { hash: "download", label: "Download" },
+  { hash: "pricing", label: "Pricing" },
 ];
 
 type Props = {
@@ -16,32 +18,36 @@ type Props = {
 
 export function SiteHeader({ solid }: Props) {
   return (
-    <motion.header
-      className={`${styles.nav} ${solid ? styles.solid : ""}`}
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <div className={`container ${styles.inner}`}>
-        <a href="/" className={styles.logo} aria-label="StreamVault home">
-          Stream<span>Vault</span>
-        </a>
-        <nav className={styles.links} aria-label="Primary">
-          {links.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <div className={styles.actions}>
-          <a className="pill pill-ghost" href="/login">
-            Log in
-          </a>
-          <a className="pill pill-lavender" href="/register">
-            Sign up
-          </a>
+    <div className={styles.chrome}>
+      <PromoBanner />
+      <motion.header
+        className={`${styles.nav} ${solid ? styles.solid : ""}`}
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className={`container ${styles.inner}`}>
+          <Link href="/" className={styles.logo} aria-label="StreamVault home">
+            Stream<span>Vault</span>
+          </Link>
+          <nav className={styles.links} aria-label="Primary">
+            {sectionLinks.map((l) => (
+              <HashLink key={l.hash} hash={l.hash}>
+                {l.label}
+              </HashLink>
+            ))}
+            <Link href="/unlock-pro">Unlock Pro</Link>
+          </nav>
+          <div className={styles.actions}>
+            <Link className="pill pill-ghost" href="/login">
+              Log in
+            </Link>
+            <Link className="pill pill-lavender" href="/register">
+              Sign up
+            </Link>
+          </div>
         </div>
-      </div>
-    </motion.header>
+      </motion.header>
+    </div>
   );
 }

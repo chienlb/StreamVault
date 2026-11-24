@@ -96,9 +96,24 @@
   background: var(--lavender);
 }
 
-.card .pill {
+.ctaStack {
   margin-top: auto;
+  display: grid;
+  gap: 8px;
+}
+
+.ctaStack .pill {
   width: 100%;
+}
+
+.trialBtn {
+  border: 1px solid var(--border) !important;
+  background: color-mix(in srgb, var(--cyan) 18%, transparent) !important;
+  font-weight: 650;
+}
+
+.trialBtn:hover {
+  background: color-mix(in srgb, var(--cyan) 28%, transparent) !important;
 }
 
 @media (max-width: 900px) {

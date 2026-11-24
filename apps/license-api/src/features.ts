@@ -10,7 +10,7 @@ export type Features = {
 };
 
 export function featuresForTier(tier: LicenseTier): Features {
-  if (tier === "pro" || tier === "lifetime") {
+  if (tier === "trial" || tier === "pro" || tier === "lifetime") {
     return {
       maxConcurrent: 8,
       batchDownload: true,

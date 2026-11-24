@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Footer } from "@/components/Footer";
+import { HashLink } from "@/components/HashLink";
 import { PageHero } from "@/components/PageHero";
 import { SiteHeader } from "@/components/SiteHeader";
 import { UnlockProForm } from "@/components/UnlockProForm";
@@ -32,12 +34,12 @@ export default function UnlockProPage() {
           lead="Paste your license key to activate Pro or Lifetime. Then use the same key in the desktop app on your PC."
           actions={
             <>
-              <a className="pill pill-ink" href="/#pricing">
+              <HashLink className="pill pill-ink" hash="pricing">
                 Compare plans
-              </a>
-              <a className="pill pill-ghost" href="/#download">
+              </HashLink>
+              <HashLink className="pill pill-ghost" hash="download">
                 Get the app
-              </a>
+              </HashLink>
             </>
           }
         />
@@ -65,9 +67,11 @@ export default function UnlockProPage() {
             <div className={auth.formShell}>
               <div className={auth.formHead}>
                 <h2>Activate license</h2>
-                <p>Works with Pro and Lifetime keys from your account or soft launch.</p>
+                <p>Works with Trial, Pro, and Lifetime keys from soft launch or your account.</p>
               </div>
-              <UnlockProForm />
+              <Suspense fallback={null}>
+                <UnlockProForm />
+              </Suspense>
             </div>
           </div>
         </section>

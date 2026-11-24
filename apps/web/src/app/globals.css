@@ -110,13 +110,14 @@ button {
 }
 
 .pill-lavender {
-  background: var(--lavender);
+  background: linear-gradient(135deg, #c4a8ff 0%, var(--lavender) 45%, #9b6cff 100%);
   color: var(--ink);
-  box-shadow: 0 10px 30px rgba(181, 147, 255, 0.35);
+  box-shadow: 0 12px 28px rgba(122, 64, 237, 0.28);
 }
 
 .pill-lavender:hover {
-  background: #c4a8ff;
+  filter: brightness(1.04);
+  box-shadow: 0 14px 32px rgba(122, 64, 237, 0.34);
 }
 
 .pill-ink {

@@ -18,6 +18,7 @@ type Tier string
 
 const (
 	TierFree     Tier = "free"
+	TierTrial    Tier = "trial"
 	TierPro      Tier = "pro"
 	TierLifetime Tier = "lifetime"
 )
@@ -67,7 +68,7 @@ func DeviceFingerprint() string {
 
 func DefaultFeatures(tier Tier) Features {
 	switch tier {
-	case TierPro, TierLifetime:
+	case TierTrial, TierPro, TierLifetime:
 		return Features{
 			MaxConcurrent: 8,
 			BatchDownload: true,
