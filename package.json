@@ -4,12 +4,20 @@
   "version": "0.1.0",
   "description": "StreamVault commercial video downloader monorepo",
   "scripts": {
+    "dev": "concurrently -n api,web -c magenta,cyan \"npm run license-api:dev\" \"npm run web:dev\"",
+    "dev:all": "concurrently -n api,web,desk -c magenta,cyan,green \"npm run license-api:dev\" \"npm run web:dev\" \"npm run desktop:wails\"",
     "desktop:dev": "npm --prefix apps/desktop/frontend run dev",
+    "desktop:wails": "cd apps/desktop && wails dev",
     "desktop:build:frontend": "npm --prefix apps/desktop/frontend run build",
     "license-api:dev": "npm --prefix apps/license-api run start:dev",
     "license-api:seed": "npm --prefix apps/license-api run seed",
     "web:dev": "npm --prefix apps/web run dev",
     "web:build": "npm --prefix apps/web run build",
-    "shared:build": "npm --prefix packages/shared run build"
+    "shared:build": "npm --prefix packages/shared run build",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
   }
 }
