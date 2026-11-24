@@ -18,6 +18,8 @@ export function DeactivateLicense():Promise<app.LicenseState>;
 
 export function GetAppInfo():Promise<Record<string, string>>;
 
+export function GetBridgeInfo():Promise<Record<string, string>>;
+
 export function GetLicenseState():Promise<app.LicenseState>;
 
 export function GetSettings():Promise<app.Settings>;

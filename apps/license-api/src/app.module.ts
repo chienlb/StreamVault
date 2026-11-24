@@ -8,19 +8,47 @@ import { MemoryLicenseStore } from "./stores/memory.store";
 import { PostgresLicenseStore } from "./stores/postgres.store";
 import { LICENSE_STORE } from "./stores/tokens";
 
-const memoryMode = (process.env.MEMORY_MODE || "").toLowerCase() === "true";
+function isMemoryMode() {
+  return (process.env.MEMORY_MODE || "").toLowerCase() === "true";
+}
+
+function databaseUrl() {
+  return (
+    process.env.DATABASE_URL ||
+    "postgres://streamvault:streamvault@localhost:5432/streamvault_licenses"
+  );
+}
+
+function needsSsl(url: string) {
+  return (
+    /supabase\.com|sslmode=require|amazonaws\.com/i.test(url) ||
+    (process.env.DATABASE_SSL || "").toLowerCase() === "true"
+  );
+}
+
+/** Parse DATABASE_URL into discrete fields so passwords with @ work. */
+function postgresOptionsFromUrl(raw: string) {
+  const parsed = new URL(raw);
+  const database = parsed.pathname.replace(/^\//, "") || "postgres";
+  return {
+    type: "postgres" as const,
+    host: parsed.hostname,
+    port: Number(parsed.port || 5432),
+    username: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database,
+    ssl: needsSsl(raw) ? { rejectUnauthorized: false } : undefined,
+    entities: [License, Activation],
+    synchronize: true,
+  };
+}
 
 @Module({
-  imports: memoryMode
+  imports: isMemoryMode()
     ? []
     : [
-        TypeOrmModule.forRoot({
-          type: "postgres",
-          url:
-            process.env.DATABASE_URL ||
-            "postgres://streamvault:streamvault@localhost:5432/streamvault_licenses",
-          entities: [License, Activation],
-          synchronize: true,
+        TypeOrmModule.forRootAsync({
+          useFactory: () => postgresOptionsFromUrl(databaseUrl()),
         }),
         TypeOrmModule.forFeature([License, Activation]),
       ],
@@ -28,12 +56,10 @@ const memoryMode = (process.env.MEMORY_MODE || "").toLowerCase() === "true";
   providers: [
     LicensesService,
     MemoryLicenseStore,
-    ...(memoryMode
-      ? []
-      : [PostgresLicenseStore]),
+    ...(isMemoryMode() ? [] : [PostgresLicenseStore]),
     {
       provide: LICENSE_STORE,
-      useExisting: memoryMode ? MemoryLicenseStore : PostgresLicenseStore,
+      useExisting: isMemoryMode() ? MemoryLicenseStore : PostgresLicenseStore,
     },
   ],
 })

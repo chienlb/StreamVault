@@ -21,10 +21,46 @@
   --shadow-soft: 0 12px 40px rgba(25, 23, 28, 0.08);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --max: 1120px;
+  --scroll-size: 10px;
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(122, 64, 237, 0.28);
+  --scroll-thumb-hover: rgba(122, 64, 237, 0.48);
 }
 
 * {
   box-sizing: border-box;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+*::-webkit-scrollbar {
+  width: var(--scroll-size);
+  height: var(--scroll-size);
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c4a8ff, var(--lavender-deep));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 40px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--lavender), var(--lavender-deep));
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 html {

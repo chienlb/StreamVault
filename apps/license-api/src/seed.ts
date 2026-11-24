@@ -1,10 +1,8 @@
+import "dotenv/config";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
-import { config } from "dotenv";
 import { AppModule } from "./app.module";
 import { LicensesService } from "./licenses.service";
-
-config();
 
 async function run() {
   const app = await NestFactory.createApplicationContext(AppModule);

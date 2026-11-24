@@ -70,6 +70,7 @@ export namespace downloader {
 	    savePath: string;
 	    tempPath: string;
 	    status: string;
+	    engine: string;
 	    totalBytes: number;
 	    downloaded: number;
 	    bytesPerSec: number;
@@ -95,6 +96,7 @@ export namespace downloader {
 	        this.savePath = source["savePath"];
 	        this.tempPath = source["tempPath"];
 	        this.status = source["status"];
+	        this.engine = source["engine"];
 	        this.totalBytes = source["totalBytes"];
 	        this.downloaded = source["downloaded"];
 	        this.bytesPerSec = source["bytesPerSec"];

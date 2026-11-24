@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivateLicense,
   AddDownload,
@@ -18,12 +18,50 @@ import {
 } from "../wailsjs/go/app/App";
 import { app, downloader, update } from "../wailsjs/go/models";
 import { EventsOn } from "../wailsjs/runtime/runtime";
+import { SpeedChart, type SpeedSample } from "./SpeedChart";
 import { TitleBar } from "./TitleBar";
+
+const SPEED_HISTORY = 48;
 
 type Job = downloader.Job;
 type LicenseState = app.LicenseState;
 type Settings = app.Settings;
 type UpdateResult = update.Result;
+type Tab = "queue" | "history";
+
+const ACTIVE_STATUSES = new Set(["running", "queued", "paused"]);
+const HISTORY_STATUSES = new Set(["completed", "failed", "cancelled"]);
+
+function formatWhen(value: unknown): string {
+  if (!value) return "";
+  const d = new Date(value as string);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function statusLabel(status: string): string {
+  switch (status) {
+    case "running":
+      return "Downloading";
+    case "queued":
+      return "Queued";
+    case "paused":
+      return "Paused";
+    case "completed":
+      return "Completed";
+    case "failed":
+      return "Failed";
+    case "cancelled":
+      return "Cancelled";
+    default:
+      return status;
+  }
+}
 
 function formatBytes(n: number): string {
   if (!n || n < 0) return "—";
@@ -65,6 +103,16 @@ export default function App() {
   const [licenseKey, setLicenseKey] = useState("");
   const [updateInfo, setUpdateInfo] = useState<UpdateResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("queue");
+  const [speedSamples, setSpeedSamples] = useState<SpeedSample[]>([]);
+  const jobsRef = useRef<Job[]>([]);
+
+  const pushSpeedSample = useCallback((bps: number) => {
+    setSpeedSamples((prev) => {
+      const next = [...prev, { t: Date.now(), bps: Math.max(0, bps) }];
+      return next.length > SPEED_HISTORY ? next.slice(next.length - SPEED_HISTORY) : next;
+    });
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -84,22 +132,38 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    jobsRef.current = jobs;
+  }, [jobs]);
+
+  useEffect(() => {
     refresh();
     const off = EventsOn("download:progress", (payload: { job: Job }) => {
       const job = payload?.job ?? (payload as unknown as Job);
       if (!job?.id) return;
       setJobs((prev) => {
         const idx = prev.findIndex((j) => j.id === job.id);
-        if (idx < 0) return [job, ...prev];
-        const next = [...prev];
-        next[idx] = job;
+        const next = idx < 0 ? [job, ...prev] : [...prev];
+        if (idx >= 0) next[idx] = job;
+        const totalBps = next
+          .filter((j) => j.status === "running")
+          .reduce((sum, j) => sum + (j.bytesPerSec || 0), 0);
+        pushSpeedSample(totalBps);
         return next;
       });
     });
+
+    const tick = window.setInterval(() => {
+      const totalBps = jobsRef.current
+        .filter((j) => j.status === "running")
+        .reduce((sum, j) => sum + (j.bytesPerSec || 0), 0);
+      pushSpeedSample(totalBps);
+    }, 1000);
+
     return () => {
       if (typeof off === "function") off();
+      window.clearInterval(tick);
     };
-  }, [refresh]);
+  }, [refresh, pushSpeedSample]);
 
   const sortedJobs = useMemo(() => {
     return [...jobs].sort((a, b) => {
@@ -109,12 +173,29 @@ export default function App() {
     });
   }, [jobs]);
 
+  const queueJobs = useMemo(
+    () => sortedJobs.filter((j) => ACTIVE_STATUSES.has(j.status)),
+    [sortedJobs]
+  );
+  const historyJobs = useMemo(
+    () => sortedJobs.filter((j) => HISTORY_STATUSES.has(j.status)),
+    [sortedJobs]
+  );
+  const visibleJobs = tab === "queue" ? queueJobs : historyJobs;
+
   const tier = license?.entitlement?.tier ?? "free";
   const features = license?.entitlement?.features;
   const maxConcurrent = features?.maxConcurrent ?? 2;
   const activeCount = sortedJobs.filter(
     (j) => j.status === "running" || j.status === "queued"
   ).length;
+  const currentBps = useMemo(
+    () =>
+      sortedJobs
+        .filter((j) => j.status === "running")
+        .reduce((sum, j) => sum + (j.bytesPerSec || 0), 0),
+    [sortedJobs]
+  );
 
   const sampleURL =
     "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
@@ -126,6 +207,7 @@ export default function App() {
     try {
       await AddDownload(raw.trim());
       setUrl("");
+      setTab("queue");
       await refresh();
     } catch (err) {
       setError(String(err));
@@ -258,24 +340,53 @@ export default function App() {
           </div>
         )}
 
-        <div>
+        <SpeedChart
+          samples={speedSamples}
+          currentBps={currentBps}
+          activeCount={sortedJobs.filter((j) => j.status === "running").length}
+        />
+
+        <div className="library">
           <div className="list-head">
-            <h2>Queue</h2>
-            <span>
-              {sortedJobs.length} item{sortedJobs.length === 1 ? "" : "s"}
+            <div className="tabs" role="tablist" aria-label="Downloads">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "queue"}
+                className={`tab ${tab === "queue" ? "active" : ""}`}
+                onClick={() => setTab("queue")}
+              >
+                Queue
+                <span className="tab-count">{queueJobs.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "history"}
+                className={`tab ${tab === "history" ? "active" : ""}`}
+                onClick={() => setTab("history")}
+              >
+                History
+                <span className="tab-count">{historyJobs.length}</span>
+              </button>
+            </div>
+            <span className="list-meta">
+              {tab === "queue"
+                ? `${activeCount} active · cap ${maxConcurrent}`
+                : `${historyJobs.length} saved`}
             </span>
           </div>
 
           <section className="list">
-            {sortedJobs.length === 0 && (
+            {visibleJobs.length === 0 && tab === "queue" && (
               <div className="empty">
+                <div className="empty-mark" aria-hidden />
                 <p className="empty-title">
-                  Paste any <span className="sticker">video</span> link
+                  Paste any <span className="sticker">file</span> link
                 </p>
                 <p className="empty-copy">
-                  YouTube / TikTok / Vimeo pages use yt-dlp under the hood. Direct
-                  .mp4 links still work. DRM sites (Netflix…) stay blocked. Extension
-                  can also send URLs via the desktop bridge.
+                  Direct files use multi-chunk HTTP. Site pages (YouTube / TikTok…) use
+                  yt-dlp. Completed downloads land in History.
                 </p>
                 <button
                   className="btn btn-primary"
@@ -283,35 +394,61 @@ export default function App() {
                   disabled={busy}
                   onClick={() => startDownload(sampleURL)}
                 >
-                  Download sample video
+                  Download sample MP4
                 </button>
               </div>
             )}
 
-            {sortedJobs.map((job, index) => {
+            {visibleJobs.length === 0 && tab === "history" && (
+              <div className="empty empty-history">
+                <div className="empty-mark soft" aria-hidden />
+                <p className="empty-title">No history yet</p>
+                <p className="empty-copy">
+                  Finished, failed, and cancelled downloads show up here so you can
+                  reopen folders or clear them out.
+                </p>
+                <button className="btn btn-ghost" type="button" onClick={() => setTab("queue")}>
+                  Back to queue
+                </button>
+              </div>
+            )}
+
+            {visibleJobs.map((job, index) => {
               const pct = percent(job);
+              const isHistory = HISTORY_STATUSES.has(job.status);
               return (
                 <article
-                  className="job"
+                  className={`job ${isHistory ? "job-history" : ""}`}
                   key={job.id}
-                  style={{ animationDelay: `${100 + index * 40}ms` }}
+                  style={{ animationDelay: `${80 + index * 35}ms` }}
                 >
                   <div className="job-head">
-                    <div>
+                    <div className="job-main">
                       <div className="job-title">
                         {job.fileName || "Preparing download…"}
                       </div>
                       <div className="job-url">{job.url}</div>
+                      {isHistory ? (
+                        <div className="job-when">
+                          {formatWhen(job.completedAt || job.updatedAt || job.createdAt)}
+                        </div>
+                      ) : null}
                     </div>
                     <div className={`status ${job.status}`}>
-                      {job.status}
-                      {(job as { engine?: string }).engine === "ytdlp" ? " · site" : ""}
+                      {statusLabel(job.status)}
+                      {job.engine === "ytdlp" ? " · site" : ""}
                     </div>
                   </div>
 
-                  <div className={`progress ${job.status === "running" ? "running" : ""}`}>
-                    <span style={{ width: `${pct}%` }} />
-                  </div>
+                  {!isHistory || job.status === "failed" ? (
+                    <div className={`progress ${job.status === "running" ? "running" : ""} ${job.status === "completed" ? "done" : ""}`}>
+                      <span style={{ width: `${job.status === "completed" ? 100 : pct}%` }} />
+                    </div>
+                  ) : (
+                    <div className="progress done">
+                      <span style={{ width: "100%" }} />
+                    </div>
+                  )}
 
                   <div className="stats">
                     <div className="stat">
@@ -321,18 +458,39 @@ export default function App() {
                         {job.totalBytes > 0 ? ` / ${formatBytes(job.totalBytes)}` : ""}
                       </span>
                     </div>
-                    <div className="stat">
-                      <span className="stat-label">Speed</span>
-                      <span className="stat-value">{formatBytes(job.bytesPerSec)}/s</span>
-                    </div>
-                    <div className="stat">
-                      <span className="stat-label">ETA</span>
-                      <span className="stat-value">{formatEta(job.etaSeconds)}</span>
-                    </div>
-                    <div className="stat">
-                      <span className="stat-label">Done</span>
-                      <span className="stat-value">{pct}%</span>
-                    </div>
+                    {!isHistory ? (
+                      <>
+                        <div className="stat">
+                          <span className="stat-label">Speed</span>
+                          <span className="stat-value">{formatBytes(job.bytesPerSec)}/s</span>
+                        </div>
+                        <div className="stat">
+                          <span className="stat-label">ETA</span>
+                          <span className="stat-value">{formatEta(job.etaSeconds)}</span>
+                        </div>
+                        <div className="stat">
+                          <span className="stat-label">Done</span>
+                          <span className="stat-value">{pct}%</span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="stat">
+                          <span className="stat-label">Engine</span>
+                          <span className="stat-value">{job.engine === "ytdlp" ? "yt-dlp" : "HTTP"}</span>
+                        </div>
+                        <div className="stat">
+                          <span className="stat-label">Result</span>
+                          <span className="stat-value">{statusLabel(job.status)}</span>
+                        </div>
+                        <div className="stat">
+                          <span className="stat-label">Done</span>
+                          <span className="stat-value">
+                            {job.status === "completed" ? "100%" : `${pct}%`}
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {job.error && <div className="error-text">{job.error}</div>}
@@ -363,7 +521,7 @@ export default function App() {
                         await refresh();
                       }}
                     >
-                      Remove
+                      {isHistory ? "Clear" : "Remove"}
                     </button>
                   </div>
                 </article>

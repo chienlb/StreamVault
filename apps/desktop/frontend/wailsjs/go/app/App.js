@@ -30,6 +30,10 @@ export function GetAppInfo() {
   return window['go']['app']['App']['GetAppInfo']();
 }
 
+export function GetBridgeInfo() {
+  return window['go']['app']['App']['GetBridgeInfo']();
+}
+
 export function GetLicenseState() {
   return window['go']['app']['App']['GetLicenseState']();
 }
