@@ -1,7 +1,7 @@
 export const BRIDGE = "http://127.0.0.1:17832";
 
 export const MEDIA_EXT =
-  /\.(mp4|m4v|webm|mkv|mov|mp3|m4a|aac|wav|flac|ogg|opus|m3u8|mpd)(\?|#|$)/i;
+  /\.(mp4|m4v|webm|mkv|mov|avi|mp3|m4a|aac|wav|flac|ogg|opus|m3u8|mpd|pdf|zip|rar|7z|tar|gz|iso|dmg|exe|apk|jpg|jpeg|png|webp|gif|doc|docx|xls|xlsx)(\?|#|$)/i;
 
 export const MEDIA_MIME = /^(video|audio)\//i;
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StreamVault Capture",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Capture MP4/HLS on news pages and send YouTube/TikTok/site links to StreamVault.",
   "permissions": ["storage", "tabs", "scripting", "webRequest"],
   "host_permissions": ["<all_urls>", "http://127.0.0.1:17832/*", "http://localhost:17832/*"],
