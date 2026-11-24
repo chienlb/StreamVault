@@ -7,7 +7,7 @@ const links = [
   { href: "/features", label: "Features" },
   { href: "/download", label: "Download" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/docs", label: "Docs" },
+  { href: "/unlock-pro", label: "Unlock Pro" },
 ];
 
 type Props = {

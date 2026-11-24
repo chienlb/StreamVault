@@ -14,6 +14,7 @@ export function Footer() {
             <a href="/features">Features</a>
             <a href="/download">Download</a>
             <a href="/pricing">Pricing</a>
+            <a href="/unlock-pro">Unlock Pro</a>
           </div>
           <div>
             <h4>Company</h4>
