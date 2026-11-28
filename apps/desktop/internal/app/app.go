@@ -164,13 +164,11 @@ func entitlementCurrent(ent license.Entitlement) bool {
 }
 
 func (a *App) applyQueueEntitlement() {
-	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	var deadline time.Time
 	if a.entitlement.ExpiresAt != nil {
 		deadline, _ = time.Parse(time.RFC3339, *a.entitlement.ExpiresAt)
 	}
-	a.queue.SetScheduledEnabled(a.CanUseProFeature("schedule"), deadline)
-	a.queue.SetSpeedLimit(a.speedLimitKiB()*1024, deadline)
+	a.queue.SetDownloadPolicy(a.maxConcurrent(), a.CanUseProFeature("schedule"), a.speedLimitKiB()*1024, deadline)
 }
 
 func (a *App) maxConcurrent() int {

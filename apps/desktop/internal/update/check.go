@@ -14,7 +14,7 @@ import (
 )
 
 // Build scripts can set AppVersion and DefaultManifestURL through Go linker flags.
-var AppVersion = "0.1.0"
+var AppVersion = "0.1.1"
 var DefaultManifestURL string
 
 const legacyManifestURL = "https://raw.githubusercontent.com/streamvault/releases/main/update.json"

@@ -26,7 +26,7 @@ func TestCheckManifest(t *testing.T) {
 		{"windows update", 200, `{"version":"v0.10.0","windowsUrl":"https://example.com/install.exe"}`, "windows", "https://example.com/install.exe", true, false},
 		{"macOS update", 200, `{"version":"1.0.0","macosUrl":"https://example.com/install.dmg"}`, "darwin", "https://example.com/install.dmg", true, false},
 		{"older release", 200, `{"version":"0.0.9"}`, "windows", "", false, false},
-		{"current release", 200, `{"version":"0.1.0"}`, "windows", "", false, false},
+		{"current release", 200, `{"version":"0.1.1"}`, "windows", "", false, false},
 		{"server failure", 503, `{}`, "windows", "", false, true},
 		{"invalid version", 200, `{"version":"0.2.0-rc.1"}`, "windows", "", false, true},
 		{"insecure download", 200, `{"version":"1.0.0","windowsUrl":"http://example.com/install.exe"}`, "windows", "", false, true},

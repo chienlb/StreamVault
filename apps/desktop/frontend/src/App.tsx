@@ -105,7 +105,7 @@ export default function App() {
   const [license, setLicense] = useState<LicenseState | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [savedMaxConcurrent, setSavedMaxConcurrent] = useState<number>();
-  const [version, setVersion] = useState("0.1.0");
+  const [version, setVersion] = useState("");
   const [error, setError] = useState("");
   const [showLicense, setShowLicense] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -352,7 +352,7 @@ export default function App() {
   return (
     <div className="app shell">
       <TitleBar
-        subtitle={`v${version} · ${activeCount}/${maxConcurrent} active`}
+        subtitle={`${version ? `v${version} · ` : ""}${activeCount}/${maxConcurrent} active`}
         tier={tier}
         busy={busy}
         onFolder={() => OpenDownloadFolder()}
