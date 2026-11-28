@@ -1,4 +1,4 @@
-name: Verify released Windows installer
+name: Verify released Windows installer without WebView2
 on:
   push:
     branches: ['codex/verify-windows-v0.1.0']
@@ -22,7 +22,7 @@ jobs:
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash
           if ($hash -ne 'C7054BA7AD77F3FCE51BD7645CD7DE788C9B5094204315EC4E7E0BAF1B9F041B') { throw 'Unexpected installer hash' }
           Write-Host "Verified published asset $hash"
-      - name: Install on a fresh Windows VM
+      - name: Install StreamVault and verify WebView2 provisioning
         shell: pwsh
         run: |
           $install = Join-Path $env:ProgramFiles 'StreamVault\StreamVault'
@@ -30,8 +30,7 @@ jobs:
           if ((Test-Path $install) -or (Test-Path $data) -or (Get-Process StreamVault -ErrorAction SilentlyContinue)) { throw 'StreamVault was already present' }
           Write-Host "Fresh runner image: $env:ImageOS $env:ImageVersion"
           $file = Join-Path $env:RUNNER_TEMP 'StreamVault-0.1.0-Windows-x64-Setup.exe'
-          $setup = Start-Process -FilePath $file -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
-          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          ./.github/workflows/windows-webview-prerequisite.ps1 -Installer $file
           foreach ($name in 'StreamVault.exe','uninstall.exe') {
             if (!(Test-Path (Join-Path $install $name))) { throw "Installed file missing: $name" }
           }
@@ -52,7 +51,6 @@ jobs:
               Get-CimInstance Win32_Process -Filter "Name = 'StreamVault.exe' OR Name = 'msedgewebview2.exe'" | Format-List ProcessId,ParentProcessId,SessionId,CommandLine | Out-Host
               Write-Host "Runner session: $((Get-Process -Id $PID).SessionId)"
               try { Invoke-RestMethod 'http://127.0.0.1:17832/health' -TimeoutSec 3 | ConvertTo-Json | Write-Host } catch { Write-Host $_.Exception.Message }
-              try { Invoke-RestMethod 'http://127.0.0.1:19479/json/list' -TimeoutSec 3 | ConvertTo-Json -Depth 3 | Write-Host } catch { Write-Host $_.Exception.Message }
               Get-ChildItem (Join-Path $env:APPDATA 'StreamVault') -ErrorAction SilentlyContinue | Format-Table Name,Length | Out-Host
               throw 'Application smoke test failed'
             }
