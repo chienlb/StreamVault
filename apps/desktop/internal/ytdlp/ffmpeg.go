@@ -11,8 +11,13 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 )
+
+func HideToolConsole(cmd *exec.Cmd) {
+	hideConsole(cmd)
+}
 
 func ffmpegBinName() string {
 	if runtime.GOOS == "windows" {
@@ -40,13 +45,20 @@ func FindFFmpeg(dataDir string) (string, bool) {
 	return "", false
 }
 
+var ffmpegInstall sync.Mutex
+
 // EnsureFFmpeg finds or downloads a Windows/Linux ffmpeg binary into tools/.
 func EnsureFFmpeg(ctx context.Context, dataDir string) (string, error) {
+	ffmpegInstall.Lock()
+	defer ffmpegInstall.Unlock()
 	if p, ok := FindFFmpeg(dataDir); ok {
 		return p, nil
 	}
 	if runtime.GOOS != "windows" {
-		return "", fmt.Errorf("ffmpeg not found — install ffmpeg on PATH to merge video+audio")
+		return "", fmt.Errorf("FFmpeg not found. Install FFmpeg and add it to PATH")
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	return installFFmpegWindows(ctx, dataDir)
 }

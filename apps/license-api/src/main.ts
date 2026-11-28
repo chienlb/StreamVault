@@ -5,7 +5,16 @@ import { ValidationPipe } from "@nestjs/common";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  if (process.env.NODE_ENV === "production") {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 ||
+      process.env.JWT_SECRET === "change-me-streamvault-dev-secret") {
+      throw new Error("Set a strong JWT_SECRET for production.");
+    }
+    if (process.env.MEMORY_MODE?.toLowerCase() === "true") {
+      throw new Error("Use PostgreSQL in production.");
+    }
+  }
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableCors({ origin: true });
   app.useGlobalPipes(
     new ValidationPipe({

@@ -6,6 +6,10 @@ import {update} from '../models';
 
 export function ActivateLicense(arg1:string):Promise<app.LicenseState>;
 
+export function AddBatch(arg1:Array<string>,arg2:string):Promise<app.BatchResult>;
+
+export function ConvertDownload(arg1:string,arg2:string):Promise<string>;
+
 export function AddDownload(arg1:string):Promise<downloader.Job>;
 
 export function CanUseProFeature(arg1:string):Promise<boolean>;

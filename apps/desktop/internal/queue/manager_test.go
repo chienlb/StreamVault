@@ -2,6 +2,7 @@ package queue
 
 import (
 	"testing"
+	"time"
 
 	"github.com/streamvault/desktop/internal/downloader"
 )
@@ -30,6 +31,36 @@ func (m *memStore) GetJob(id string) (downloader.Job, error) {
 func (m *memStore) DeleteJob(id string) error {
 	delete(m.jobs, id)
 	return nil
+}
+
+func TestScheduledJobsRespectDueTimeAndEntitlement(t *testing.T) {
+	m := NewManager(nil, &memStore{}, t.TempDir(), 2, nil)
+	future := time.Now().Add(time.Hour)
+	if _, err := m.AddAt("https://example.com/future", &future); err != nil {
+		t.Fatal(err)
+	}
+	due := time.Now().Add(-time.Minute)
+	job, err := m.AddAt("https://example.com/due", &due)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.nextQueuedLocked() != nil {
+		t.Fatal("scheduled job selected without entitlement")
+	}
+	m.SetScheduledEnabled(true, due)
+	if m.nextQueuedLocked() != nil {
+		t.Fatal("scheduled job selected after entitlement expiry")
+	}
+	m.SetScheduledEnabled(true, future)
+	if got := m.nextQueuedLocked(); got == nil || got.ID != job.ID {
+		t.Fatalf("selected %v, want due job", got)
+	}
+	if err := m.Cancel(job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if m.nextQueuedLocked() != nil {
+		t.Fatal("future job selected")
+	}
 }
 
 func TestMaxConcurrentGate(t *testing.T) {

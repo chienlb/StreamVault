@@ -1,33 +1,33 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { accountRequest } from "@/lib/account";
 import { motion } from "framer-motion";
 import styles from "./LoginForm.module.css";
 
 export function LoginForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [ok, setOk] = useState("");
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    setOk("");
     if (!email.trim() || !password) {
       setError("Enter email and password.");
       return;
     }
     setBusy(true);
     try {
-      // UI-only for now — wire to license-api / auth later
-      await new Promise((r) => setTimeout(r, 700));
-      setOk("Signed in (demo). Connect auth API next.");
-    } catch {
-      setError("Could not sign in. Try again.");
+      await accountRequest("/login", "POST", {email: email.trim(), password, remember});
+      router.replace("/account");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in. Try again.");
     } finally {
       setBusy(false);
     }
@@ -59,9 +59,6 @@ export function LoginForm() {
       <div className={styles.field}>
         <div className={styles.labelRow}>
           <label htmlFor="password">Password</label>
-          <a href="#forgot" className={styles.forgot}>
-            Forgot?
-          </a>
         </div>
         <div className={styles.passwordWrap}>
           <input
@@ -96,7 +93,6 @@ export function LoginForm() {
       </label>
 
       {error ? <p className={styles.error}>{error}</p> : null}
-      {ok ? <p className={styles.ok}>{ok}</p> : null}
 
       <button className={`pill pill-ink ${styles.submit}`} type="submit" disabled={busy}>
         {busy ? "Signing in…" : "Log in"}

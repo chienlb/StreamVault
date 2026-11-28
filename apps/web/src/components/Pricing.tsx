@@ -25,7 +25,7 @@ const plans = [
   },
   {
     name: "Pro",
-    price: "199K",
+    price: "199K₫",
     period: "1 year / device",
     blurb: "Batch any file list, convert media, and schedule without babysitting.",
     cta: "Go Pro",
@@ -37,13 +37,13 @@ const plans = [
       "Batch + URL lists",
       "Higher concurrency",
       "Convert MP4 / MKV / MP3",
-      "Schedule + speed limits",
+      "Scheduled downloads",
       "7-day full trial available",
     ],
   },
   {
     name: "Lifetime",
-    price: "499K",
+    price: "499K₫",
     period: "one-time",
     blurb: "Pay once. Keep Pro power. Major updates for a defined window.",
     cta: "Buy lifetime",
@@ -104,13 +104,13 @@ export function Pricing() {
                   ) : (
                     <Link
                       className={`pill ${plan.featured ? "pill-lavender" : "pill-ink"}`}
-                      href="/unlock-pro"
+                      href="/account"
                     >
                       {plan.cta}
                     </Link>
                   )}
                   {"trialCta" in plan && plan.trialCta ? (
-                    <Link className={`pill pill-ghost ${styles.trialBtn}`} href="/unlock-pro?plan=trial">
+                    <Link className={`pill pill-ghost ${styles.trialBtn}`} href="/account">
                       {plan.trialCta}
                     </Link>
                   ) : null}

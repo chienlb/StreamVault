@@ -40,6 +40,8 @@ type Entitlement struct {
 	LicenseKeyMasked string   `json:"licenseKeyMasked"`
 }
 
+var ErrUnavailable = errors.New("license server unavailable")
+
 type Client struct {
 	BaseURL    string
 	HTTPClient *http.Client
@@ -180,12 +182,15 @@ func (c *Client) post(path string, payload any, out any) error {
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return err
+	}
+	if resp.StatusCode >= 500 {
+		return fmt.Errorf("%w: HTTP %d", ErrUnavailable, resp.StatusCode)
 	}
 	if resp.StatusCode >= 400 {
 		var er struct {

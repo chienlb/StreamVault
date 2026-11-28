@@ -1,10 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { accountRequest } from "@/lib/account";
 import { motion } from "framer-motion";
 import styles from "./LoginForm.module.css";
 
 export function RegisterForm() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,12 +16,10 @@ export function RegisterForm() {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [ok, setOk] = useState("");
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    setOk("");
     if (!name.trim() || !email.trim() || !password) {
       setError("Fill in name, email, and password.");
       return;
@@ -37,11 +38,10 @@ export function RegisterForm() {
     }
     setBusy(true);
     try {
-      // UI-only for now — wire to auth API later
-      await new Promise((r) => setTimeout(r, 800));
-      setOk("Account created (demo). You can log in next.");
-    } catch {
-      setError("Could not create account. Try again.");
+      await accountRequest("/register", "POST", {name: name.trim(), email: email.trim(), password});
+      router.replace("/account");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create account. Try again.");
     } finally {
       setBusy(false);
     }
@@ -135,14 +135,6 @@ export function RegisterForm() {
       </label>
 
       {error ? <p className={styles.error}>{error}</p> : null}
-      {ok ? (
-        <p className={styles.ok}>
-          {ok}{" "}
-          <a href="/login" style={{ fontWeight: 700 }}>
-            Log in
-          </a>
-        </p>
-      ) : null}
 
       <button className={`pill pill-ink ${styles.submit}`} type="submit" disabled={busy}>
         {busy ? "Creating…" : "Create account"}

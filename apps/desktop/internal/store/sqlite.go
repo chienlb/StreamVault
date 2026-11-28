@@ -71,10 +71,21 @@ CREATE TABLE IF NOT EXISTS license_cache (
 		return err
 	}
 	_, _ = s.db.Exec(`ALTER TABLE jobs ADD COLUMN engine TEXT NOT NULL DEFAULT 'http'`)
-	return nil
+	var count int
+	if err := s.db.QueryRow(`SELECT count(*) FROM pragma_table_info('jobs') WHERE name = 'scheduled_at'`).Scan(&count); err != nil {
+		return err
+	}
+	if count == 0 {
+		_, err = s.db.Exec(`ALTER TABLE jobs ADD COLUMN scheduled_at TEXT`)
+	}
+	return err
 }
 
 func (s *Store) UpsertJob(job downloader.Job) error {
+	var scheduled any
+	if job.ScheduledAt != nil {
+		scheduled = job.ScheduledAt.UTC().Format(time.RFC3339Nano)
+	}
 	var completed any
 	if job.CompletedAt != nil {
 		completed = job.CompletedAt.UTC().Format(time.RFC3339Nano)
@@ -88,8 +99,8 @@ func (s *Store) UpsertJob(job downloader.Job) error {
 		eng = downloader.EngineHTTP
 	}
 	_, err := s.db.Exec(`
-INSERT INTO jobs (id, url, file_name, save_path, temp_path, status, total_bytes, downloaded, error, supports_range, created_at, updated_at, completed_at, engine)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO jobs (id, url, file_name, save_path, temp_path, status, total_bytes, downloaded, error, supports_range, created_at, updated_at, completed_at, engine, scheduled_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
   url=excluded.url,
   file_name=excluded.file_name,
@@ -102,18 +113,19 @@ ON CONFLICT(id) DO UPDATE SET
   supports_range=excluded.supports_range,
   updated_at=excluded.updated_at,
   completed_at=excluded.completed_at,
-  engine=excluded.engine
+  engine=excluded.engine,
+  scheduled_at=excluded.scheduled_at
 `, job.ID, job.URL, job.FileName, job.SavePath, job.TempPath, string(job.Status),
 		job.TotalBytes, job.Downloaded, job.Error, rangeFlag,
 		job.CreatedAt.UTC().Format(time.RFC3339Nano),
 		job.UpdatedAt.UTC().Format(time.RFC3339Nano),
-		completed, eng,
+		completed, eng, scheduled,
 	)
 	return err
 }
 
 func (s *Store) ListJobs() ([]downloader.Job, error) {
-	rows, err := s.db.Query(`SELECT id, url, file_name, save_path, temp_path, status, total_bytes, downloaded, error, supports_range, created_at, updated_at, completed_at, COALESCE(engine,'http') FROM jobs ORDER BY created_at DESC`)
+	rows, err := s.db.Query(`SELECT id, url, file_name, save_path, temp_path, status, total_bytes, downloaded, error, supports_range, created_at, updated_at, completed_at, COALESCE(engine,'http'), scheduled_at FROM jobs ORDER BY created_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +142,7 @@ func (s *Store) ListJobs() ([]downloader.Job, error) {
 }
 
 func (s *Store) GetJob(id string) (downloader.Job, error) {
-	row := s.db.QueryRow(`SELECT id, url, file_name, save_path, temp_path, status, total_bytes, downloaded, error, supports_range, created_at, updated_at, completed_at, COALESCE(engine,'http') FROM jobs WHERE id = ?`, id)
+	row := s.db.QueryRow(`SELECT id, url, file_name, save_path, temp_path, status, total_bytes, downloaded, error, supports_range, created_at, updated_at, completed_at, COALESCE(engine,'http'), scheduled_at FROM jobs WHERE id = ?`, id)
 	return scanJob(row)
 }
 
@@ -148,10 +160,10 @@ func scanJob(r rowScanner) (downloader.Job, error) {
 	var status string
 	var rangeFlag int
 	var created, updated string
-	var completed sql.NullString
+	var completed, scheduled sql.NullString
 	var engine string
 	err := r.Scan(&j.ID, &j.URL, &j.FileName, &j.SavePath, &j.TempPath, &status,
-		&j.TotalBytes, &j.Downloaded, &j.Error, &rangeFlag, &created, &updated, &completed, &engine)
+		&j.TotalBytes, &j.Downloaded, &j.Error, &rangeFlag, &created, &updated, &completed, &engine, &scheduled)
 	if err != nil {
 		return j, err
 	}
@@ -168,6 +180,13 @@ func scanJob(r rowScanner) (downloader.Job, error) {
 		if err == nil {
 			j.CompletedAt = &t
 		}
+	}
+	if scheduled.Valid {
+		when, err := time.Parse(time.RFC3339Nano, scheduled.String)
+		if err != nil {
+			return j, err
+		}
+		j.ScheduledAt = &when
 	}
 	return j, nil
 }
@@ -190,10 +209,10 @@ ON CONFLICT(key) DO UPDATE SET value=excluded.value
 }
 
 type LicenseCache struct {
-	LicenseKey       string
-	Token            string
-	EntitlementJSON  string
-	UpdatedAt        time.Time
+	LicenseKey      string
+	Token           string
+	EntitlementJSON string
+	UpdatedAt       time.Time
 }
 
 func (s *Store) GetLicenseCache() (LicenseCache, error) {
