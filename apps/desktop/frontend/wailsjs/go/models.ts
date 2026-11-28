@@ -1,6 +1,20 @@
 export namespace app {
-	
-	export class LicenseState {
+
+	export class BatchResult {
+	    added: number;
+	    failed: string[];
+
+	    static createFrom(source: any = {}) {
+	        return new BatchResult(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.added = source["added"];
+	        this.failed = source["failed"];
+	    }
+	}
+export class LicenseState {
 	    activated: boolean;
 	    licenseKey: string;
 	    tokenPresent: boolean;
@@ -78,6 +92,8 @@ export namespace downloader {
 	    error?: string;
 	    supportsRange: boolean;
 	    // Go type: time
+	    scheduledAt?: any;
+	    // Go type: time
 	    createdAt: any;
 	    // Go type: time
 	    updatedAt: any;
@@ -103,6 +119,7 @@ export namespace downloader {
 	        this.etaSeconds = source["etaSeconds"];
 	        this.error = source["error"];
 	        this.supportsRange = source["supportsRange"];
+	        this.scheduledAt = this.convertValues(source["scheduledAt"], null);
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	        this.completedAt = this.convertValues(source["completedAt"], null);

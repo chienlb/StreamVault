@@ -22,12 +22,14 @@ type JobStore interface {
 type EventEmitter func(eventName string, data interface{})
 
 type Manager struct {
-	engine        *downloader.Engine
-	dataDir       string
-	store         JobStore
-	emit          EventEmitter
-	downloadDir   string
-	maxConcurrent int
+	engine         *downloader.Engine
+	dataDir        string
+	store          JobStore
+	emit           EventEmitter
+	downloadDir    string
+	maxConcurrent  int
+	allowScheduled bool
+	scheduleUntil  time.Time
 
 	mu      sync.Mutex
 	jobs    map[string]*downloader.Job
@@ -117,7 +119,7 @@ func (m *Manager) LoadFromStore() error {
 	for i := range jobs {
 		j := jobs[i]
 		// Incomplete jobs become queued so user can resume
-		if j.Status == downloader.StatusRunning || j.Status == downloader.StatusQueued {
+		if j.Status == downloader.StatusRunning || (j.Status == downloader.StatusQueued && j.ScheduledAt == nil) {
 			j.Status = downloader.StatusPaused
 			j.BytesPerSec = 0
 			j.ETASeconds = 0
@@ -130,7 +132,19 @@ func (m *Manager) LoadFromStore() error {
 	return nil
 }
 
+func (m *Manager) SetScheduledEnabled(enabled bool, until time.Time) {
+	m.mu.Lock()
+	m.allowScheduled = enabled
+	m.scheduleUntil = until
+	m.mu.Unlock()
+	m.signal()
+}
+
 func (m *Manager) Add(url string) (downloader.Job, error) {
+	return m.AddAt(url, nil)
+}
+
+func (m *Manager) AddAt(url string, scheduledAt *time.Time) (downloader.Job, error) {
 	if url == "" {
 		return downloader.Job{}, fmt.Errorf("url required")
 	}
@@ -141,20 +155,25 @@ func (m *Manager) Add(url string) (downloader.Job, error) {
 	savePath := filepath.Join(dir, fmt.Sprintf("download-%s.bin", id[:8]))
 	eng := downloader.ChooseEngine(url)
 	job := downloader.Job{
-		ID:        id,
-		URL:       url,
-		FileName:  fileName,
-		SavePath:  savePath,
-		TempPath:  savePath + ".part",
-		Status:    downloader.StatusQueued,
-		Engine:    eng,
-		CreatedAt: now,
-		UpdatedAt: now,
+		ID:          id,
+		URL:         url,
+		FileName:    fileName,
+		SavePath:    savePath,
+		TempPath:    savePath + ".part",
+		Status:      downloader.StatusQueued,
+		Engine:      eng,
+		ScheduledAt: scheduledAt,
+		CreatedAt:   now,
+		UpdatedAt:   now,
 	}
 	m.mu.Lock()
-	m.jobs[id] = &job
+	if err := m.store.UpsertJob(job); err != nil {
+		m.mu.Unlock()
+		return downloader.Job{}, err
+	}
+	saved := job
+	m.jobs[id] = &saved
 	m.mu.Unlock()
-	_ = m.store.UpsertJob(job)
 	m.emitProgress(job)
 	m.signal()
 	return job, nil
@@ -288,8 +307,12 @@ func (m *Manager) loop() {
 
 func (m *Manager) nextQueuedLocked() *downloader.Job {
 	var oldest *downloader.Job
+	now := time.Now()
 	for _, j := range m.jobs {
 		if j.Status != downloader.StatusQueued {
+			continue
+		}
+		if j.ScheduledAt != nil && (!m.allowScheduled || (!m.scheduleUntil.IsZero() && !m.scheduleUntil.After(now)) || j.ScheduledAt.After(now)) {
 			continue
 		}
 		if m.paused[j.ID] {

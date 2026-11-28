@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { HashLink } from "@/components/HashLink";
 import { PageHero } from "@/components/PageHero";
 import { SiteHeader } from "@/components/SiteHeader";
-import { UnlockProForm } from "@/components/UnlockProForm";
 import styles from "../marketing.module.css";
 import auth from "../login/login.module.css";
 
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 const perks = [
   { title: "Higher concurrency", copy: "Run more file downloads at once without babysitting the queue." },
   { title: "Batch + URL lists", copy: "Drop a list of direct file links and let StreamVault chew through them." },
-  { title: "Convert & schedule", copy: "Pro gates for media convert, schedules, and speed limits." },
+  { title: "Convert & schedule", copy: "Convert completed downloads and start new downloads at a scheduled time." },
 ];
 
 export default function UnlockProPage() {
@@ -31,7 +30,7 @@ export default function UnlockProPage() {
               Unlock <span className="sticker sticker-lilac">Pro</span> in one key
             </>
           }
-          lead="Paste your license key to activate Pro or Lifetime. Then use the same key in the desktop app on your PC."
+          lead="Get a plan or a trial in your account, then activate its key in the desktop app."
           actions={
             <>
               <HashLink className="pill pill-ink" hash="pricing">
@@ -67,11 +66,9 @@ export default function UnlockProPage() {
             <div className={auth.formShell}>
               <div className={auth.formHead}>
                 <h2>Activate license</h2>
-                <p>Works with Trial, Pro, and Lifetime keys from soft launch or your account.</p>
+                <p>In StreamVault desktop, open License and paste your Trial, Pro, or Lifetime key.</p>
               </div>
-              <Suspense fallback={null}>
-                <UnlockProForm />
-              </Suspense>
+              <Link className="pill pill-ink" href="/account">Open your account</Link>
             </div>
           </div>
         </section>

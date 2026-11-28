@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { v4 as uuidv4 } from "uuid";
@@ -108,30 +108,39 @@ export class PostgresLicenseStore implements LicenseStore {
   async createActivation(
     input: Omit<ActivationRecord, "id"> & { id?: string }
   ) {
-    const license = await this.licenses.findOneByOrFail({ id: input.licenseId });
-    const saved = await this.activations.save(
-      this.activations.create({
+    return this.licenses.manager.transaction(async (manager) => {
+      const license = await manager.findOneOrFail(License, {
+        where: {id: input.licenseId}, lock: {mode: "pessimistic_write"},
+      });
+      if (!license.active || (license.expiresAt && license.expiresAt.getTime() <= Date.now())) {
+        throw new ForbiddenException("License is inactive.");
+      }
+      const repo = manager.getRepository(Activation);
+      const existing = await repo.findOne({
+        where: {license: {id: license.id}, deviceId: input.deviceId}, relations: {license: true},
+      });
+      if (existing) return this.mapActivation(existing);
+      if (await repo.countBy({license: {id: license.id}}) >= license.maxDevices) {
+        throw new ForbiddenException("Device limit reached for this license.");
+      }
+      const saved = await repo.save(repo.create({
         id: input.id,
         license,
         deviceId: input.deviceId,
         deviceName: input.deviceName,
         appVersion: input.appVersion,
         tokenId: input.tokenId || uuidv4(),
-      })
-    );
-    saved.license = license;
-    return this.mapActivation(saved);
+      }));
+      return this.mapActivation(saved);
+    });
   }
 
   async touchActivation(
     id: string,
     patch: Partial<Pick<ActivationRecord, "deviceName" | "appVersion">>
   ) {
-    const a = await this.activations.findOneByOrFail({ id });
-    if (patch.deviceName !== undefined) a.deviceName = patch.deviceName;
-    if (patch.appVersion !== undefined) a.appVersion = patch.appVersion;
-    a.lastValidatedAt = new Date();
-    await this.activations.save(a);
+    const updated = await this.activations.update(id, {...patch, lastValidatedAt: new Date()});
+    if (!updated.affected) throw new ForbiddenException("Device activation has been removed.");
   }
 
   async deleteActivation(id: string, deviceId: string) {

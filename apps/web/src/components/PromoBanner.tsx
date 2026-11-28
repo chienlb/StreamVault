@@ -5,7 +5,7 @@ import Link from "next/link";
 import styles from "./PromoBanner.module.css";
 
 const STORAGE_KEY = "sv-promo-banner-dismissed";
-const VOUCHER = "SV-TRIAL-DEV-0001";
+
 
 export function PromoBanner() {
   const [visible, setVisible] = useState(false);
@@ -39,10 +39,9 @@ export function PromoBanner() {
           Soft launch
         </span>
         <p className={styles.copy}>
-          Try Pro free for 7 days — code{" "}
-          <span className={styles.code}>{VOUCHER}</span>
+          Try Pro free for 7 days
         </p>
-        <Link className={styles.cta} href="/unlock-pro?plan=trial">
+        <Link className={styles.cta} href="/account">
           Start free trial
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
             <path

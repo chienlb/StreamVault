@@ -451,6 +451,7 @@ input {
 }
 
 .composer input,
+.composer textarea,
 .panel input {
   width: 100%;
   border: 1px solid transparent;
@@ -463,9 +464,22 @@ input {
 }
 
 .composer input:focus,
+.composer textarea:focus,
 .panel input:focus {
   background: #fff;
   box-shadow: 0 0 0 3px rgba(181, 147, 255, 0.28);
+}
+
+.composer.batch-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+
+.batch-composer textarea {
+  border-radius: 16px;
+  font: inherit;
+  resize: vertical;
 }
 
 .composer-actions .btn {

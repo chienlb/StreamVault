@@ -1,7 +1,9 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivateLicense,
+  AddBatch,
   AddDownload,
+  ConvertDownload,
   CancelDownload,
   CheckForUpdates,
   DeactivateLicense,
@@ -17,7 +19,7 @@ import {
   SaveSettings,
 } from "../wailsjs/go/app/App";
 import { app, downloader, update } from "../wailsjs/go/models";
-import { EventsOn } from "../wailsjs/runtime/runtime";
+import { BrowserOpenURL, EventsOn } from "../wailsjs/runtime/runtime";
 import { SpeedChart, type SpeedSample } from "./SpeedChart";
 import { TitleBar } from "./TitleBar";
 
@@ -93,9 +95,15 @@ function percent(job: Job): number {
 
 export default function App() {
   const [url, setUrl] = useState("");
+  const [showBatch, setShowBatch] = useState(false);
+  const [batchURLs, setBatchURLs] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [conversion, setConversion] = useState("");
+  const [notice, setNotice] = useState("");
   const [jobs, setJobs] = useState<Job[]>([]);
   const [license, setLicense] = useState<LicenseState | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [savedMaxConcurrent, setSavedMaxConcurrent] = useState<number>();
   const [version, setVersion] = useState("0.1.0");
   const [error, setError] = useState("");
   const [showLicense, setShowLicense] = useState(false);
@@ -125,6 +133,7 @@ export default function App() {
       setJobs(list ?? []);
       setLicense(lic);
       setSettings(set);
+      setSavedMaxConcurrent(set.maxConcurrent);
       if (info?.version) setVersion(info.version);
     } catch (e) {
       setError(String(e));
@@ -185,7 +194,8 @@ export default function App() {
 
   const tier = license?.entitlement?.tier ?? "free";
   const features = license?.entitlement?.features;
-  const maxConcurrent = features?.maxConcurrent ?? 2;
+  const planLimit = features?.maxConcurrent ?? 2;
+  const maxConcurrent = savedMaxConcurrent ?? planLimit;
   const activeCount = sortedJobs.filter(
     (j) => j.status === "running" || j.status === "queued"
   ).length;
@@ -219,6 +229,46 @@ export default function App() {
   async function onAdd(e: FormEvent) {
     e.preventDefault();
     await startDownload(url);
+  }
+
+  async function onBatch(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const urls = batchURLs.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const result = await AddBatch(urls, scheduledAt ? new Date(scheduledAt).toISOString() : "");
+      setBatchURLs(result.failed.join("\n"));
+      if (result.failed.length) {
+        setError(`${result.failed.length} downloads could not be saved. Retry the remaining URLs.`);
+      } else {
+        setShowBatch(false);
+        setScheduledAt("");
+      }
+      setNotice(`Added ${result.added} downloads.`);
+      setTab("queue");
+      await refresh();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onConvert(id: string, format: string) {
+    if (!format) return;
+    setConversion(id);
+    setError("");
+    setNotice("");
+    try {
+      const path = await ConvertDownload(id, format);
+      setNotice(`Converted file saved to ${path}`);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setConversion("");
+    }
   }
 
   async function onActivate() {
@@ -265,6 +315,8 @@ export default function App() {
   }
 
   async function onCheckUpdate() {
+    setError("");
+    setUpdateInfo(null);
     setBusy(true);
     try {
       const res = await CheckForUpdates();
@@ -301,6 +353,11 @@ export default function App() {
             />
           </div>
           <div className="composer-actions">
+            {(features?.batchDownload || features?.schedule) && (
+              <button className="btn btn-ghost" type="button" aria-expanded={showBatch} onClick={() => setShowBatch(!showBatch)}>
+                Batch or schedule
+              </button>
+            )}
             <button
               className="btn btn-ghost"
               type="button"
@@ -315,12 +372,39 @@ export default function App() {
           </div>
         </form>
 
-        {error && <div className="banner error">{error}</div>}
+        {showBatch && (features?.batchDownload || features?.schedule) && (
+          <form className="composer batch-composer" onSubmit={onBatch}>
+            <label className="composer-field">
+              <span className="composer-label">Download URLs, one per line</span>
+              <textarea value={batchURLs} onChange={(e) => setBatchURLs(e.target.value)} rows={4} required />
+            </label>
+            {features?.schedule && (
+              <label className="composer-field">
+                <span className="composer-label">Start at local time (optional)</span>
+                <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
+              </label>
+            )}
+            <button className="btn btn-primary" type="submit" disabled={busy || !batchURLs.trim()}>
+              {scheduledAt ? "Schedule downloads" : "Add URLs"}
+            </button>
+          </form>
+        )}
+
+        {notice && <div className="banner" role="status">{notice}</div>}
+        {error && <div className="banner error" role="alert">{error}</div>}
         {updateInfo && (
           <div className={`banner ${updateInfo.updateAvailable ? "warn" : ""}`}>
-            {updateInfo.updateAvailable
-              ? `Update available: ${updateInfo.latestVersion}`
-              : `You're on the latest build (${updateInfo.latestVersion})`}
+            <div>
+              {updateInfo.updateAvailable
+                ? `Update available: ${updateInfo.latestVersion}`
+                : `No newer release found (installed ${updateInfo.currentVersion})`}
+              {updateInfo.notes && <div>{updateInfo.notes}</div>}
+            </div>
+            {updateInfo.downloadUrl && (
+              <button className="btn" onClick={() => BrowserOpenURL(updateInfo.downloadUrl!)}>
+                Download update
+              </button>
+            )}
           </div>
         )}
         {tier === "free" ? (
@@ -428,6 +512,7 @@ export default function App() {
                         {job.fileName || "Preparing download…"}
                       </div>
                       <div className="job-url">{job.url}</div>
+                      {!isHistory && job.scheduledAt && <div className="job-when">Scheduled for {formatWhen(job.scheduledAt)}</div>}
                       {isHistory ? (
                         <div className="job-when">
                           {formatWhen(job.completedAt || job.updatedAt || job.createdAt)}
@@ -496,6 +581,20 @@ export default function App() {
                   {job.error && <div className="error-text">{job.error}</div>}
 
                   <div className="job-actions">
+                    {job.status === "completed" && features?.convert && (
+                      <select
+                        className="btn btn-sm"
+                        aria-label={`Convert ${job.fileName || "download"}`}
+                        value=""
+                        disabled={Boolean(conversion)}
+                        onChange={(e) => void onConvert(job.id, e.target.value)}
+                      >
+                        <option value="">{conversion === job.id ? "Converting…" : "Convert to…"}</option>
+                        <option value="mp4">MP4</option>
+                        <option value="mkv">MKV</option>
+                        <option value="mp3">MP3</option>
+                      </select>
+                    )}
                     {(job.status === "running" || job.status === "queued") && (
                       <button className="btn btn-sm" onClick={() => PauseDownload(job.id)}>
                         Pause
@@ -627,11 +726,11 @@ export default function App() {
               />
             </label>
             <label>
-              Max concurrent (cap {maxConcurrent})
+              Max concurrent (plan limit {planLimit})
               <input
                 type="number"
                 min={1}
-                max={maxConcurrent}
+                max={planLimit}
                 value={settings.maxConcurrent}
                 onChange={(e) =>
                   setSettings(

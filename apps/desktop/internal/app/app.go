@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -40,12 +42,12 @@ type Settings struct {
 }
 
 type LicenseState struct {
-	Activated   bool                `json:"activated"`
-	LicenseKey  string              `json:"licenseKey"`
-	TokenPresent bool               `json:"tokenPresent"`
-	Entitlement license.Entitlement `json:"entitlement"`
-	DeviceID    string              `json:"deviceId"`
-	OfflineGrace bool               `json:"offlineGrace"`
+	Activated    bool                `json:"activated"`
+	LicenseKey   string              `json:"licenseKey"`
+	TokenPresent bool                `json:"tokenPresent"`
+	Entitlement  license.Entitlement `json:"entitlement"`
+	DeviceID     string              `json:"deviceId"`
+	OfflineGrace bool                `json:"offlineGrace"`
 }
 
 func New() (*App, error) {
@@ -82,7 +84,7 @@ func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
 	_ = a.queue.LoadFromStore()
 	a.restoreLicense()
-	a.queue.SetMaxConcurrent(a.entitlement.Features.MaxConcurrent)
+	a.applyQueueEntitlement()
 	a.queue.Start()
 	a.bridge = bridge.New(bridge.DefaultAddr, a)
 	if err := a.bridge.Start(); err != nil {
@@ -111,10 +113,10 @@ func (a *App) GetBridgeInfo() map[string]string {
 		addr = a.bridge.Addr()
 	}
 	return map[string]string{
-		"addr":    addr,
-		"health":  "http://" + addr + "/health",
-		"addUrl":  "http://" + addr + "/api/downloads",
-		"status":  "listening",
+		"addr":   addr,
+		"health": "http://" + addr + "/health",
+		"addUrl": "http://" + addr + "/api/downloads",
+		"status": "listening",
 	}
 }
 
@@ -134,9 +136,9 @@ func (a *App) restoreLicense() {
 	ent, err := a.license.Validate(cache.Token)
 	if err != nil {
 		// Offline grace: use cached entitlement for 72h
-		if cache.EntitlementJSON != "" && time.Since(cache.UpdatedAt) < 72*time.Hour {
+		if errors.Is(err, license.ErrUnavailable) && cache.EntitlementJSON != "" && time.Since(cache.UpdatedAt) < 72*time.Hour {
 			var e license.Entitlement
-			if json.Unmarshal([]byte(cache.EntitlementJSON), &e) == nil {
+			if json.Unmarshal([]byte(cache.EntitlementJSON), &e) == nil && entitlementCurrent(e) {
 				a.entitlement = e
 				return
 			}
@@ -151,13 +153,38 @@ func (a *App) restoreLicense() {
 
 // --- Wails-bound methods ---
 
+func entitlementCurrent(ent license.Entitlement) bool {
+	if ent.ExpiresAt == nil {
+		return true
+	}
+	expires, err := time.Parse(time.RFC3339, *ent.ExpiresAt)
+	return err == nil && expires.After(time.Now())
+}
+
+func (a *App) applyQueueEntitlement() {
+	a.queue.SetMaxConcurrent(a.maxConcurrent())
+	var deadline time.Time
+	if a.entitlement.ExpiresAt != nil {
+		deadline, _ = time.Parse(time.RFC3339, *a.entitlement.ExpiresAt)
+	}
+	a.queue.SetScheduledEnabled(a.CanUseProFeature("schedule"), deadline)
+}
+
+func (a *App) maxConcurrent() int {
+	cap := max(1, a.entitlement.Features.MaxConcurrent)
+	preferred, err := strconv.Atoi(a.store.GetSetting("maxConcurrent", ""))
+	if err == nil && preferred > 0 {
+		return min(cap, preferred)
+	}
+	return cap
+}
+
 func (a *App) GetSettings() Settings {
-	max := a.entitlement.Features.MaxConcurrent
 	return Settings{
 		DownloadDir:   a.store.GetSetting("downloadDir", a.queue.DownloadDir()),
 		LicenseAPIURL: a.store.GetSetting("licenseApiUrl", "http://localhost:3100"),
-		UpdateURL:     a.store.GetSetting("updateUrl", update.DefaultManifestURL),
-		MaxConcurrent: max,
+		UpdateURL:     update.ManifestURL(a.store.GetSetting("updateUrl", "")),
+		MaxConcurrent: a.maxConcurrent(),
 	}
 }
 
@@ -173,15 +200,20 @@ func (a *App) SaveSettings(s Settings) error {
 		_ = a.store.SetSetting("licenseApiUrl", s.LicenseAPIURL)
 		a.license.BaseURL = s.LicenseAPIURL
 	}
-	if s.UpdateURL != "" {
-		_ = a.store.SetSetting("updateUrl", s.UpdateURL)
+	if err := a.store.SetSetting("updateUrl", strings.TrimSpace(s.UpdateURL)); err != nil {
+		return err
 	}
-	// Cap user-requested concurrency by entitlement
-	capN := a.entitlement.Features.MaxConcurrent
-	if s.MaxConcurrent > 0 && s.MaxConcurrent < capN {
-		capN = s.MaxConcurrent
+	if s.MaxConcurrent != a.maxConcurrent() {
+		cap := max(1, a.entitlement.Features.MaxConcurrent)
+		preferred := ""
+		if s.MaxConcurrent > 0 && s.MaxConcurrent < cap {
+			preferred = strconv.Itoa(s.MaxConcurrent)
+		}
+		if err := a.store.SetSetting("maxConcurrent", preferred); err != nil {
+			return err
+		}
 	}
-	a.queue.SetMaxConcurrent(capN)
+	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	return nil
 }
 
@@ -257,7 +289,7 @@ func (a *App) ActivateLicense(key string) (LicenseState, error) {
 	a.licenseKey = key
 	a.entitlement = ent
 	_ = a.store.SaveLicenseCache(key, token, ent)
-	a.queue.SetMaxConcurrent(ent.Features.MaxConcurrent)
+	a.applyQueueEntitlement()
 	return a.GetLicenseState(), nil
 }
 
@@ -269,12 +301,12 @@ func (a *App) DeactivateLicense() (LicenseState, error) {
 	a.licenseKey = ""
 	a.entitlement = license.FreeEntitlement(a.license.DeviceID)
 	_ = a.store.ClearLicenseCache()
-	a.queue.SetMaxConcurrent(a.entitlement.Features.MaxConcurrent)
+	a.applyQueueEntitlement()
 	return a.GetLicenseState(), nil
 }
 
 func (a *App) CheckForUpdates() (update.Result, error) {
-	url := a.store.GetSetting("updateUrl", update.DefaultManifestURL)
+	url := a.store.GetSetting("updateUrl", "")
 	return update.Check(url)
 }
 
@@ -288,6 +320,9 @@ func (a *App) GetAppInfo() map[string]string {
 }
 
 func (a *App) CanUseProFeature(feature string) bool {
+	if !entitlementCurrent(a.entitlement) {
+		return false
+	}
 	f := a.entitlement.Features
 	switch feature {
 	case "batchDownload":

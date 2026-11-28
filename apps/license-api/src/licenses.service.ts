@@ -141,6 +141,7 @@ export class LicensesService {
   }
 
   async seed(secret: string) {
+    if (process.env.NODE_ENV === "production") throw new NotFoundException();
     const expected = process.env.ADMIN_SEED_SECRET || "dev-seed-secret";
     if (secret !== expected) {
       throw new BadRequestException({ ok: false, message: "Invalid seed secret" });

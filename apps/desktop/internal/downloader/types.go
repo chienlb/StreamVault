@@ -5,12 +5,12 @@ import "time"
 type Status string
 
 const (
-	StatusQueued     Status = "queued"
-	StatusRunning    Status = "running"
-	StatusPaused     Status = "paused"
-	StatusCompleted  Status = "completed"
-	StatusFailed     Status = "failed"
-	StatusCancelled  Status = "cancelled"
+	StatusQueued    Status = "queued"
+	StatusRunning   Status = "running"
+	StatusPaused    Status = "paused"
+	StatusCompleted Status = "completed"
+	StatusFailed    Status = "failed"
+	StatusCancelled Status = "cancelled"
 )
 
 type Job struct {
@@ -27,6 +27,7 @@ type Job struct {
 	ETASeconds    int64      `json:"etaSeconds"`
 	Error         string     `json:"error,omitempty"`
 	SupportsRange bool       `json:"supportsRange"`
+	ScheduledAt   *time.Time `json:"scheduledAt,omitempty"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
 	CompletedAt   *time.Time `json:"completedAt,omitempty"`

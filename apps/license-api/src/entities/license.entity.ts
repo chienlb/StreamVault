@@ -30,6 +30,15 @@ export class License {
   @Column({ type: "int", default: 1 })
   maxDevices!: number;
 
+  @Column({ type: "uuid", nullable: true })
+  accountId!: string | null;
+
+  @Column({ type: "varchar", nullable: true, unique: true })
+  checkoutSessionId!: string | null;
+
+  @Column({ type: "varchar", nullable: true, unique: true })
+  paymentIntentId!: string | null;
+
   @OneToMany(() => Activation, (a) => a.license)
   activations!: Activation[];
 

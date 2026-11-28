@@ -2,6 +2,10 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { License } from "./entities/license.entity";
 import { Activation } from "./entities/activation.entity";
+import { Account, AccountSession } from "./entities/account.entity";
+import { AccountsController, BillingController } from "./accounts.controller";
+import { AccountsService } from "./accounts.service";
+import { BillingService } from "./billing.service";
 import { LicensesController } from "./licenses.controller";
 import { LicensesService } from "./licenses.service";
 import { MemoryLicenseStore } from "./stores/memory.store";
@@ -38,7 +42,7 @@ function postgresOptionsFromUrl(raw: string) {
     password: decodeURIComponent(parsed.password),
     database,
     ssl: needsSsl(raw) ? { rejectUnauthorized: false } : undefined,
-    entities: [License, Activation],
+    entities: [License, Activation, Account, AccountSession],
     synchronize: true,
   };
 }
@@ -52,11 +56,11 @@ function postgresOptionsFromUrl(raw: string) {
         }),
         TypeOrmModule.forFeature([License, Activation]),
       ],
-  controllers: [LicensesController],
+  controllers: isMemoryMode() ? [LicensesController] : [LicensesController, AccountsController, BillingController],
   providers: [
     LicensesService,
     MemoryLicenseStore,
-    ...(isMemoryMode() ? [] : [PostgresLicenseStore]),
+    ...(isMemoryMode() ? [] : [PostgresLicenseStore, AccountsService, BillingService]),
     {
       provide: LICENSE_STORE,
       useExisting: isMemoryMode() ? MemoryLicenseStore : PostgresLicenseStore,

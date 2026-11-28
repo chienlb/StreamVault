@@ -37,7 +37,7 @@ export function SiteHeader({ solid }: Props) {
                 {l.label}
               </HashLink>
             ))}
-            <Link href="/unlock-pro">Unlock Pro</Link>
+            <Link href="/account">Account</Link>
           </nav>
           <div className={styles.actions}>
             <Link className="pill pill-ghost" href="/login">
