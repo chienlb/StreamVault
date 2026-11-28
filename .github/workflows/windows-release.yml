@@ -48,8 +48,8 @@ jobs:
           VERSION: ${{ inputs.version }}
           PUBLISH: ${{ inputs.publish }}
           WINDOWS_DISTRIBUTION_REPO: ${{ vars.WINDOWS_DISTRIBUTION_REPO }}
-          WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
-          WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+          WINDOWS_SIGNING_PFX_BASE64: ${{ inputs.publish && github.ref == 'refs/heads/main' && secrets.WINDOWS_SIGNING_PFX_BASE64 || '' }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ inputs.publish && github.ref == 'refs/heads/main' && secrets.WINDOWS_SIGNING_PFX_PASSWORD || '' }}
           WINDOWS_SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_SIGNING_TIMESTAMP_URL }}
         run: |
           if (!$env:VERSION) { $env:VERSION = (Get-Content apps/desktop/wails.json -Raw | ConvertFrom-Json).info.productVersion }
