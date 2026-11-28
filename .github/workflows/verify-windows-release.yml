@@ -40,11 +40,11 @@ jobs:
       - name: Launch installed application and download from its UI
         shell: pwsh
         run: |
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=19479'
+          $fixture = Start-Process -FilePath (Get-Command node).Source -ArgumentList '.github/workflows/windows-release-smoke.mjs' -PassThru -WindowStyle Hidden
           $app = Join-Path $env:ProgramFiles 'StreamVault\StreamVault\StreamVault.exe'
           $process = Start-Process -FilePath $app -PassThru -WindowStyle Normal
           try {
-            node .github/workflows/windows-release-smoke.mjs
+            powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .github/workflows/windows-release-native.ps1 -AppProcessId $process.Id
             if ($LASTEXITCODE -ne 0) {
               $process.Refresh()
               Write-Host "StreamVault exited: $($process.HasExited)"
@@ -59,6 +59,7 @@ jobs:
             if (-not $process.WaitForExit(10000)) { throw 'The application did not close normally' }
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue }
+            Stop-Process -Id $fixture.Id -ErrorAction SilentlyContinue
           }
       - name: Uninstall and verify cleanup
         if: always()
