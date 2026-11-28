@@ -10,10 +10,6 @@ export function AddBatch(arg1, arg2) {
   return window['go']['app']['App']['AddBatch'](arg1, arg2);
 }
 
-export function ConvertDownload(arg1, arg2) {
-  return window['go']['app']['App']['ConvertDownload'](arg1, arg2);
-}
-
 export function AddDownload(arg1) {
   return window['go']['app']['App']['AddDownload'](arg1);
 }
@@ -28,6 +24,10 @@ export function CancelDownload(arg1) {
 
 export function CheckForUpdates() {
   return window['go']['app']['App']['CheckForUpdates']();
+}
+
+export function ConvertDownload(arg1, arg2) {
+  return window['go']['app']['App']['ConvertDownload'](arg1, arg2);
 }
 
 export function DeactivateLicense() {

@@ -14,8 +14,7 @@ export namespace app {
 	        this.failed = source["failed"];
 	    }
 	}
-	
-	export class LicenseState {
+export class LicenseState {
 	    activated: boolean;
 	    licenseKey: string;
 	    tokenPresent: boolean;
@@ -93,7 +92,8 @@ export namespace downloader {
 	    error?: string;
 	    supportsRange: boolean;
 	    // Go type: time
-	    scheduledAt?: string;
+	    scheduledAt?: any;
+	    // Go type: time
 	    createdAt: any;
 	    // Go type: time
 	    updatedAt: any;
@@ -119,7 +119,7 @@ export namespace downloader {
 	        this.etaSeconds = source["etaSeconds"];
 	        this.error = source["error"];
 	        this.supportsRange = source["supportsRange"];
-	        this.scheduledAt = source["scheduledAt"];
+	        this.scheduledAt = this.convertValues(source["scheduledAt"], null);
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	        this.completedAt = this.convertValues(source["completedAt"], null);
