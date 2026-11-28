@@ -33,7 +33,11 @@ function Find-Control($Type, $Name) {
 $launcher = New-Object -ComObject WScript.Shell
 [void]$launcher.AppActivate($AppProcessId)
 $edit = Wait-For 'download URL control' { Find-Control ([System.Windows.Automation.ControlType]::Edit) '' }
-Write-Host 'Installed application window and URL field are accessible'
+$health = Wait-For 'app bridge' {
+    try { Invoke-RestMethod 'http://127.0.0.1:17832/health' -TimeoutSec 2 } catch { $null }
+}
+if ($health.version -ne '0.1.1') { throw "Wrong running app version: $($health.version)" }
+Write-Host "Installed application window and URL field are accessible, version $($health.version)"
 $edit.SetFocus()
 [System.Windows.Forms.SendKeys]::SendWait('http://127.0.0.1:19480/windows-release-test.txt')
 $button = Wait-For 'enabled Add download button' {

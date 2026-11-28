@@ -1,27 +1,29 @@
 name: Verify released Windows installer without WebView2
 on:
   push:
-    branches: ['codex/verify-windows-v0.1.0']
+    branches: ['codex/verify-windows-v0.1.1']
 permissions:
-  contents: read
+  contents: write
 jobs:
   installer:
     runs-on: windows-2022
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Download published installer and verify SHA-256
+      - name: Download draft release installer and verify SHA-256
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $name = 'StreamVault-0.1.0-Windows-x64-Setup.exe'
-          gh release download v0.1.0 --repo $env:GITHUB_REPOSITORY --pattern $name --dir $env:RUNNER_TEMP
-          if ($LASTEXITCODE -ne 0) { throw 'Could not download published release' }
+          $name = 'StreamVault-0.1.1-Windows-x64-Setup.exe'
           $file = Join-Path $env:RUNNER_TEMP $name
+          $asset = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/803156269"
+          curl.exe --fail --silent --show-error --location -H "Authorization: Bearer $env:GH_TOKEN" -H 'Accept: application/octet-stream' --output $file $asset
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download draft release asset' }
+          if ((Get-Item $file).VersionInfo.ProductVersion -ne '0.1.1') { throw 'Unexpected Windows product version' }
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash
-          if ($hash -ne 'C7054BA7AD77F3FCE51BD7645CD7DE788C9B5094204315EC4E7E0BAF1B9F041B') { throw 'Unexpected installer hash' }
-          Write-Host "Verified published asset $hash"
+          if ($hash -ne '6D4A587F4CD8174518D9E8F16CC8BD2C26344588A6D742269583AA392366C539') { throw 'Unexpected installer hash' }
+          Write-Host "Verified draft asset $hash"
       - name: Install StreamVault and verify WebView2 provisioning
         shell: pwsh
         run: |
@@ -29,7 +31,7 @@ jobs:
           $data = Join-Path $env:APPDATA 'StreamVault'
           if ((Test-Path $install) -or (Test-Path $data) -or (Get-Process StreamVault -ErrorAction SilentlyContinue)) { throw 'StreamVault was already present' }
           Write-Host "Fresh runner image: $env:ImageOS $env:ImageVersion"
-          $file = Join-Path $env:RUNNER_TEMP 'StreamVault-0.1.0-Windows-x64-Setup.exe'
+          $file = Join-Path $env:RUNNER_TEMP 'StreamVault-0.1.1-Windows-x64-Setup.exe'
           ./.github/workflows/windows-webview-prerequisite.ps1 -Installer $file
           foreach ($name in 'StreamVault.exe','uninstall.exe') {
             if (!(Test-Path (Join-Path $install $name))) { throw "Installed file missing: $name" }
