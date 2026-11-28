@@ -70,6 +70,10 @@ npm run test:integration
 
 The test uses signed webhook fixtures and makes no Stripe requests.
 
+### Release automation and account recovery
+
+See [release and Stripe verification setup](docs/RELEASE-SETUP.md) for CI, signed Windows distribution, password reset emails, and the Stripe sandbox smoke test.
+
 ### Desktop app
 
 ```bash

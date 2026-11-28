@@ -1,5 +1,5 @@
 import {
-  ConflictException, Injectable, NotFoundException, UnauthorizedException,
+  BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException, UnauthorizedException,
 } from "@nestjs/common";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -32,6 +32,8 @@ export function newLicenseKey() {
 
 @Injectable()
 export class AccountsService {
+  private readonly logger = new Logger(AccountsService.name);
+
   constructor(private readonly db: DataSource) {}
 
   async register(input: {email: string; name: string; password: string}) {
@@ -109,8 +111,74 @@ export class AccountsService {
     if (!await matches(current, account.passwordHash)) throw new UnauthorizedException("Incorrect current password.");
     const passwordHash = await hashPassword(password);
     await this.db.transaction(async (manager) => {
-      const updated = await manager.update(Account, {id: account.id, passwordHash: account.passwordHash}, {passwordHash});
+      const updated = await manager.update(Account, {id: account.id, passwordHash: account.passwordHash}, {passwordHash, resetTokenHash: null, resetExpiresAt: null});
       if (!updated.affected) throw new ConflictException("The password has already changed.");
+      await manager.delete(AccountSession, {accountId: account.id});
+    });
+  }
+
+  requestPasswordReset(email: string) {
+    const key = process.env.RESEND_API_KEY;
+    const from = process.env.PASSWORD_RESET_FROM;
+    const origin = process.env.WEB_APP_ORIGIN;
+    const url = origin ? new URL("/reset-password", origin) : null;
+    if (!key || !from || !url || (url.protocol !== "https:" && (process.env.NODE_ENV === "production" || url.protocol !== "http:"))) {
+      throw new ServiceUnavailableException("Password recovery is unavailable.");
+    }
+    // Return the same response before looking up the address or contacting the provider.
+    setImmediate(() => {
+      void this.deliverPasswordReset(email.trim().toLowerCase(), url, from, key)
+        .catch(() => this.logger.warn("Could not deliver a password reset email."));
+    });
+  }
+
+  private async deliverPasswordReset(email: string, url: URL, from: string, key: string) {
+    const token = randomBytes(32).toString("base64url");
+    const resetTokenHash = tokenHash(token);
+    const now = Date.now();
+    const expiresAt = new Date(now + 30 * 60_000);
+    const account = await this.db.transaction(async (manager) => {
+      const row = await manager.findOne(Account, {where: {email}, lock: {mode: "pessimistic_write"}});
+      if (!row || (row.resetExpiresAt && row.resetExpiresAt.getTime() > expiresAt.getTime() - 60_000)) return null;
+      await manager.update(Account, row.id, {resetTokenHash, resetExpiresAt: expiresAt});
+      return row;
+    });
+    if (!account) return;
+
+    url.hash = new URLSearchParams({token}).toString();
+    try {
+      await this.sendPasswordResetEmail(account.email, from, key, url);
+    } catch (err) {
+      await this.db.getRepository(Account).update({id: account.id, resetTokenHash}, {resetTokenHash: null, resetExpiresAt: null});
+      throw err;
+    }
+  }
+
+  private async sendPasswordResetEmail(email: string, from: string, key: string, url: URL) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {Authorization: "Bearer " + key, "Content-Type": "application/json"},
+      body: JSON.stringify({
+        from, to: [email], subject: "Reset your StreamVault password",
+        text: "Open this link within 30 minutes to reset your password:\n" + url +
+          "\n\nIf you did not request a reset, you can ignore this message.",
+      }),
+      redirect: "error", signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error("Password reset email was rejected.");
+  }
+
+  async resetPassword(token: string, password: string) {
+    const resetTokenHash = tokenHash(token);
+    const repo = this.db.getRepository(Account);
+    const account = await repo.findOneBy({resetTokenHash, resetExpiresAt: MoreThan(new Date())});
+    if (!account) throw new BadRequestException("The password reset link is invalid or has expired.");
+    const passwordHash = await hashPassword(password);
+    await this.db.transaction(async (manager) => {
+      const updated = await manager.update(Account,
+        {id: account.id, resetTokenHash, resetExpiresAt: MoreThan(new Date())},
+        {passwordHash, resetTokenHash: null, resetExpiresAt: null});
+      if (!updated.affected) throw new BadRequestException("The password reset link is invalid or has expired.");
       await manager.delete(AccountSession, {accountId: account.id});
     });
   }

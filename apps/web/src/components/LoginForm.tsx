@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { accountRequest } from "@/lib/account";
@@ -59,6 +60,7 @@ export function LoginForm() {
       <div className={styles.field}>
         <div className={styles.labelRow}>
           <label htmlFor="password">Password</label>
+          <Link href="/reset-password" className={styles.forgot}>Forgot password?</Link>
         </div>
         <div className={styles.passwordWrap}>
           <input
