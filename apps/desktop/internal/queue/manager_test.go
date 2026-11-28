@@ -1,6 +1,7 @@
 package queue
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -60,6 +61,31 @@ func TestScheduledJobsRespectDueTimeAndEntitlement(t *testing.T) {
 	}
 	if m.nextQueuedLocked() != nil {
 		t.Fatal("future job selected")
+	}
+}
+
+func TestResumedJobWaitsForPreviousWorker(t *testing.T) {
+	m := NewManager(nil, &memStore{}, t.TempDir(), 2, nil)
+	job, err := m.Add("https://example.com/file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	m.jobs[job.ID].Status = downloader.StatusRunning
+	m.cancels[job.ID] = cancel
+	if err := m.Pause(job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Resume(job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ctx.Err() == nil || m.nextQueuedLocked() != nil {
+		t.Fatal("resumed job started before the cancelled worker exited")
+	}
+	delete(m.cancels, job.ID)
+	if got := m.nextQueuedLocked(); got == nil || got.ID != job.ID {
+		t.Fatal("resumed job did not become eligible")
 	}
 }
 
