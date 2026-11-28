@@ -46,14 +46,14 @@ export function Download() {
                 and the local bridge for the extension.
               </p>
               <div className={styles.actions}>
-                <a className="pill pill-lavender" href="/register">
+                <a className="pill pill-lavender" href={process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL || "https://github.com/chienlb/StreamVault/releases/latest"}>
                   Download for Windows
                 </a>
                 <HashLink className="pill pill-ghost" hash="pricing">
                   See plans
                 </HashLink>
               </div>
-              <p className={styles.meta}>Windows 10+ · WebView2 · Soft-launch builds via account</p>
+              <p className={styles.meta}>Windows 10+ · x64 · WebView2</p>
             </motion.article>
           </Reveal>
 
@@ -77,7 +77,7 @@ export function Download() {
               <div className={styles.actions}>
                 <a
                   className="pill pill-ink"
-                  href="https://github.com/chienlb/StreamVault-/tree/main/apps/extension"
+                  href="https://github.com/chienlb/StreamVault/tree/main/apps/extension"
                   target="_blank"
                   rel="noreferrer"
                 >

@@ -6,7 +6,9 @@ param(
     [string]$Version = '0.1.0',
 
     [ValidatePattern('^https://[^\s"''@]+$')]
-    [string]$UpdateManifestUrl
+    [string]$UpdateManifestUrl,
+
+    [switch]$Installer
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,6 +26,11 @@ $linkerFlags = "-X github.com/streamvault/desktop/internal/update.AppVersion=$Ve
 if ($UpdateManifestUrl) {
     $linkerFlags += " -X github.com/streamvault/desktop/internal/update.DefaultManifestURL=$UpdateManifestUrl"
 }
-wails build -platform windows/amd64 -clean -ldflags $linkerFlags
+if ($Installer) {
+    Get-Command makensis -ErrorAction Stop | Out-Null
+    wails build -platform windows/amd64 -clean -nsis -ldflags $linkerFlags
+} else {
+    wails build -platform windows/amd64 -clean -ldflags $linkerFlags
+}
 
-Write-Host "Output: $(Join-Path (Get-Location) 'build\bin\StreamVault.exe')"
+Write-Host "Output directory: $(Join-Path (Get-Location) 'build\bin')"
