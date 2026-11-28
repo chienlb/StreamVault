@@ -77,6 +77,8 @@ wails dev
 
 While the desktop app is open it also listens on `http://127.0.0.1:17832` for the browser extension.
 
+Windows installers are available in [GitHub Releases](https://github.com/chienlb/StreamVault/releases). The web app can point to a public distribution URL through `NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL` at build time. GitHub assets follow the repository’s access permissions.
+
 ### Browser extension
 
 1. Start StreamVault desktop.
@@ -102,11 +104,11 @@ Set **Update manifest URL** in desktop Settings to the HTTPS address of your rel
 }
 ```
 
-Set the installed version and default feed when building a Windows release:
+Set the installed version and default feed when building a Windows release. Pass `-Installer` with NSIS on `PATH` to build the Windows installer.
 
 ```powershell
 cd apps/desktop
-./scripts/build-windows.ps1 -Version 0.2.0 -UpdateManifestUrl https://downloads.example.com/update.json
+./scripts/build-windows.ps1 -Installer -Version 0.2.0 -UpdateManifestUrl https://downloads.example.com/update.json
 ```
 
 ### Dev license keys (after seed)

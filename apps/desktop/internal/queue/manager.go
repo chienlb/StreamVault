@@ -189,7 +189,6 @@ func (m *Manager) Pause(id string) error {
 	m.paused[id] = true
 	if cancel, ok := m.cancels[id]; ok {
 		cancel()
-		delete(m.cancels, id)
 	}
 	if job.Status == downloader.StatusRunning || job.Status == downloader.StatusQueued {
 		job.Status = downloader.StatusPaused
@@ -197,10 +196,10 @@ func (m *Manager) Pause(id string) error {
 		job.ETASeconds = 0
 		job.UpdatedAt = time.Now()
 		cp := *job
+		err := m.store.UpsertJob(cp)
 		m.mu.Unlock()
-		_ = m.store.UpsertJob(cp)
 		m.emitProgress(cp)
-		return nil
+		return err
 	}
 	m.mu.Unlock()
 	return nil
@@ -219,11 +218,11 @@ func (m *Manager) Resume(id string) error {
 		job.Error = ""
 		job.UpdatedAt = time.Now()
 		cp := *job
+		err := m.store.UpsertJob(cp)
 		m.mu.Unlock()
-		_ = m.store.UpsertJob(cp)
 		m.emitProgress(cp)
 		m.signal()
-		return nil
+		return err
 	}
 	m.mu.Unlock()
 	return nil
@@ -238,7 +237,6 @@ func (m *Manager) Cancel(id string) error {
 	}
 	if cancel, ok := m.cancels[id]; ok {
 		cancel()
-		delete(m.cancels, id)
 	}
 	delete(m.paused, id)
 	job.Status = downloader.StatusCancelled
@@ -246,19 +244,25 @@ func (m *Manager) Cancel(id string) error {
 	job.ETASeconds = 0
 	job.UpdatedAt = time.Now()
 	cp := *job
+	err := m.store.UpsertJob(cp)
 	m.mu.Unlock()
-	_ = m.store.UpsertJob(cp)
 	m.emitProgress(cp)
 	m.signal()
-	return nil
+	return err
 }
 
 func (m *Manager) Remove(id string) error {
-	_ = m.Cancel(id)
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err := m.store.DeleteJob(id); err != nil {
+		return err
+	}
+	if cancel := m.cancels[id]; cancel != nil {
+		cancel()
+	}
+	delete(m.paused, id)
 	delete(m.jobs, id)
-	m.mu.Unlock()
-	return m.store.DeleteJob(id)
+	return nil
 }
 
 func (m *Manager) List() []downloader.Job {
@@ -315,7 +319,7 @@ func (m *Manager) nextQueuedLocked() *downloader.Job {
 		if j.ScheduledAt != nil && (!m.allowScheduled || (!m.scheduleUntil.IsZero() && !m.scheduleUntil.After(now)) || j.ScheduledAt.After(now)) {
 			continue
 		}
-		if m.paused[j.ID] {
+		if m.paused[j.ID] || m.cancels[j.ID] != nil {
 			continue
 		}
 		if oldest == nil || j.CreatedAt.Before(oldest.CreatedAt) {
@@ -337,17 +341,21 @@ func (m *Manager) startJobLocked(job *downloader.Job) {
 
 	id := job.ID
 	eng := job.Engine
+	m.wg.Add(1)
 	go func() {
+		defer m.wg.Done()
+		defer cancel()
+		worker := cp
 		onProgress := func(updated downloader.Job) {
 			m.mu.Lock()
-			if cur, ok := m.jobs[id]; ok {
+			if cur, ok := m.jobs[id]; ok && ctx.Err() == nil {
 				*cur = updated
 				if cur.Status != downloader.StatusPaused && cur.Status != downloader.StatusCancelled {
 					cur.Status = downloader.StatusRunning
 				}
 				snap := *cur
-				m.mu.Unlock()
 				_ = m.store.UpsertJob(snap)
+				m.mu.Unlock()
 				m.emitProgress(snap)
 				return
 			}
@@ -356,9 +364,9 @@ func (m *Manager) startJobLocked(job *downloader.Job) {
 
 		var err error
 		if eng == downloader.EngineYTDLP {
-			err = m.runYTDLP(ctx, job, onProgress)
+			err = m.runYTDLP(ctx, &worker, onProgress)
 		} else {
-			err = m.engine.Download(ctx, job, onProgress)
+			err = m.engine.Download(ctx, &worker, onProgress)
 		}
 
 		m.mu.Lock()
@@ -370,13 +378,13 @@ func (m *Manager) startJobLocked(job *downloader.Job) {
 			m.signal()
 			return
 		}
-		if m.paused[id] {
+		if ctx.Err() != nil && cur.Status != downloader.StatusRunning {
+			// A pause, resume or cancellation already owns the job state.
+		} else if m.paused[id] || m.closed {
 			cur.Status = downloader.StatusPaused
 			cur.BytesPerSec = 0
 			cur.ETASeconds = 0
 			cur.UpdatedAt = time.Now()
-		} else if ctx.Err() != nil && (cur.Status == downloader.StatusCancelled) {
-			// already set
 		} else if err != nil {
 			if cur.Status != downloader.StatusCancelled && cur.Status != downloader.StatusPaused {
 				cur.Status = downloader.StatusFailed
@@ -386,6 +394,7 @@ func (m *Manager) startJobLocked(job *downloader.Job) {
 				cur.UpdatedAt = time.Now()
 			}
 		} else {
+			*cur = worker
 			cur.Status = downloader.StatusCompleted
 			now := time.Now()
 			cur.CompletedAt = &now
@@ -395,8 +404,8 @@ func (m *Manager) startJobLocked(job *downloader.Job) {
 			cur.Error = ""
 		}
 		snap := *cur
-		m.mu.Unlock()
 		_ = m.store.UpsertJob(snap)
+		m.mu.Unlock()
 		m.emitProgress(snap)
 		m.signal()
 	}()

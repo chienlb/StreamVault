@@ -79,7 +79,6 @@ func (e *Engine) Download(ctx context.Context, job *Job, onProgress ProgressFunc
 	if job.FileName == "" && fileName != "" {
 		job.FileName = fileName
 		job.SavePath = filepath.Join(filepath.Dir(job.SavePath), sanitizeFileName(fileName))
-		job.TempPath = job.SavePath + ".part"
 	}
 
 	if !supportsRange && existing > 0 {
@@ -291,12 +290,31 @@ func (e *Engine) downloadAttempt(ctx context.Context, job *Job, offset int64, on
 }
 
 func (e *Engine) finalize(job *Job) error {
-	if err := os.Rename(job.TempPath, job.SavePath); err != nil {
-		// Windows: replace existing
-		_ = os.Remove(job.SavePath)
-		if err2 := os.Rename(job.TempPath, job.SavePath); err2 != nil {
-			return err2
+	original := job.SavePath
+	ext := filepath.Ext(original)
+	stem := strings.TrimSuffix(original, ext)
+	for suffix := 0; ; suffix++ {
+		dest := original
+		if suffix > 0 {
+			dest = fmt.Sprintf("%s (%d)%s", stem, suffix, ext)
 		}
+		reservation, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if os.IsExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err = reservation.Close(); err == nil {
+			err = os.Rename(job.TempPath, dest)
+		}
+		if err != nil {
+			_ = os.Remove(dest)
+			return err
+		}
+		job.SavePath = dest
+		job.FileName = filepath.Base(dest)
+		break
 	}
 	now := time.Now()
 	job.Status = StatusCompleted
