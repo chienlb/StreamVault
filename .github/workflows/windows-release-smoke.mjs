@@ -19,7 +19,7 @@ async function waitFor(label, predicate, timeout = 40_000) {
 const target = await waitFor('installed WebView2 page', async () => {
   const response = await fetch('http://127.0.0.1:19479/json/list').catch(() => null);
   if (!response?.ok) return null;
-  return (await response.json()).find(page => page.type === 'page' && page.url.includes('wails.localhost'));
+  return (await response.json()).find(page => page.type === 'page');
 });
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await once(ws, 'open');

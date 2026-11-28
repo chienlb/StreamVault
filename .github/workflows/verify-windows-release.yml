@@ -42,13 +42,18 @@ jobs:
         run: |
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=19479'
           $app = Join-Path $env:ProgramFiles 'StreamVault\StreamVault\StreamVault.exe'
-          $process = Start-Process -FilePath $app -PassThru -WindowStyle Hidden
+          $process = Start-Process -FilePath $app -PassThru -WindowStyle Normal
           try {
             node .github/workflows/windows-release-smoke.mjs
             if ($LASTEXITCODE -ne 0) {
               $process.Refresh()
               Write-Host "StreamVault exited: $($process.HasExited)"
-              Get-Process StreamVault,msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Name,Id,SessionId
+              Get-Process StreamVault,msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Name,Id,SessionId,MainWindowTitle | Out-Host
+              Get-CimInstance Win32_Process -Filter "Name = 'StreamVault.exe' OR Name = 'msedgewebview2.exe'" | Format-List ProcessId,ParentProcessId,SessionId,CommandLine | Out-Host
+              Write-Host "Runner session: $((Get-Process -Id $PID).SessionId)"
+              try { Invoke-RestMethod 'http://127.0.0.1:17832/health' -TimeoutSec 3 | ConvertTo-Json | Write-Host } catch { Write-Host $_.Exception.Message }
+              try { Invoke-RestMethod 'http://127.0.0.1:19479/json/list' -TimeoutSec 3 | ConvertTo-Json -Depth 3 | Write-Host } catch { Write-Host $_.Exception.Message }
+              Get-ChildItem (Join-Path $env:APPDATA 'StreamVault') -ErrorAction SilentlyContinue | Format-Table Name,Length | Out-Host
               throw 'Application smoke test failed'
             }
             if (-not $process.WaitForExit(10000)) { throw 'The application did not close normally' }
