@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/streamvault/desktop/internal/downloader"
+	"github.com/streamvault/desktop/internal/update"
 )
 
 const DefaultAddr = "127.0.0.1:17832"
@@ -66,7 +67,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":      true,
 		"service": "streamvault-bridge",
-		"version": "0.1.0",
+		"version": update.AppVersion,
 	})
 }
 
@@ -100,7 +101,7 @@ func (s *Server) handleDownloads(w http.ResponseWriter, r *http.Request) {
 	}
 	if downloader.IsEphemeralCDN(raw) && !downloader.IsSitePage(url) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{
-			"ok": false,
+			"ok":      false,
 			"message": "This is a temporary stream URL. Open the video page and send the page link (youtube.com / tiktok.com) instead.",
 		})
 		return
@@ -115,8 +116,8 @@ func (s *Server) handleDownloads(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":      true,
-		"job":     job,
+		"ok":       true,
+		"job":      job,
 		"resolved": url,
 	})
 }

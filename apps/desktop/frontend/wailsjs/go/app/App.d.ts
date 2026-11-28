@@ -28,6 +28,8 @@ export function GetLicenseState():Promise<app.LicenseState>;
 
 export function GetSettings():Promise<app.Settings>;
 
+export function ImportURLList(arg1:string,arg2:string):Promise<Array<string>>;
+
 export function ListDownloads():Promise<Array<downloader.Job>>;
 
 export function OpenDownloadFolder():Promise<void>;

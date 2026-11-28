@@ -48,11 +48,11 @@ func TestScheduledJobsRespectDueTimeAndEntitlement(t *testing.T) {
 	if m.nextQueuedLocked() != nil {
 		t.Fatal("scheduled job selected without entitlement")
 	}
-	m.SetScheduledEnabled(true, due)
+	m.SetDownloadPolicy(2, true, 0, due)
 	if m.nextQueuedLocked() != nil {
 		t.Fatal("scheduled job selected after entitlement expiry")
 	}
-	m.SetScheduledEnabled(true, future)
+	m.SetDownloadPolicy(2, true, 0, future)
 	if got := m.nextQueuedLocked(); got == nil || got.ID != job.ID {
 		t.Fatalf("selected %v, want due job", got)
 	}
@@ -94,7 +94,7 @@ func TestMaxConcurrentGate(t *testing.T) {
 	if m.MaxConcurrent() != 2 {
 		t.Fatalf("want 2 got %d", m.MaxConcurrent())
 	}
-	m.SetMaxConcurrent(8)
+	m.SetDownloadPolicy(8, false, 0, time.Time{})
 	if m.MaxConcurrent() != 8 {
 		t.Fatalf("want 8 got %d", m.MaxConcurrent())
 	}

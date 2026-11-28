@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,6 +40,7 @@ type Settings struct {
 	LicenseAPIURL string `json:"licenseApiUrl"`
 	UpdateURL     string `json:"updateUrl"`
 	MaxConcurrent int    `json:"maxConcurrent"`
+	SpeedLimitKiB int    `json:"speedLimitKiB"`
 }
 
 type LicenseState struct {
@@ -162,12 +164,11 @@ func entitlementCurrent(ent license.Entitlement) bool {
 }
 
 func (a *App) applyQueueEntitlement() {
-	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	var deadline time.Time
 	if a.entitlement.ExpiresAt != nil {
 		deadline, _ = time.Parse(time.RFC3339, *a.entitlement.ExpiresAt)
 	}
-	a.queue.SetScheduledEnabled(a.CanUseProFeature("schedule"), deadline)
+	a.queue.SetDownloadPolicy(a.maxConcurrent(), a.CanUseProFeature("schedule"), a.speedLimitKiB()*1024, deadline)
 }
 
 func (a *App) maxConcurrent() int {
@@ -179,16 +180,34 @@ func (a *App) maxConcurrent() int {
 	return cap
 }
 
+func (a *App) speedLimitKiB() int {
+	if !a.CanUseProFeature("speedLimit") {
+		return 0
+	}
+	value, err := strconv.Atoi(a.store.GetSetting("speedLimitKiB", ""))
+	if err != nil || value < 0 || value > downloader.MaxSpeedLimitKiB {
+		return 0
+	}
+	return value
+}
+
 func (a *App) GetSettings() Settings {
 	return Settings{
 		DownloadDir:   a.store.GetSetting("downloadDir", a.queue.DownloadDir()),
 		LicenseAPIURL: a.store.GetSetting("licenseApiUrl", "http://localhost:3100"),
 		UpdateURL:     update.ManifestURL(a.store.GetSetting("updateUrl", "")),
 		MaxConcurrent: a.maxConcurrent(),
+		SpeedLimitKiB: a.speedLimitKiB(),
 	}
 }
 
 func (a *App) SaveSettings(s Settings) error {
+	if s.SpeedLimitKiB < 0 || s.SpeedLimitKiB > downloader.MaxSpeedLimitKiB {
+		return fmt.Errorf("speed limit must be between 0 and %d KiB/s", downloader.MaxSpeedLimitKiB)
+	}
+	if s.SpeedLimitKiB != 0 && !a.CanUseProFeature("speedLimit") {
+		return fmt.Errorf("speed limits require an eligible license")
+	}
 	if s.DownloadDir != "" {
 		if err := os.MkdirAll(s.DownloadDir, 0o755); err != nil {
 			return err
@@ -213,7 +232,12 @@ func (a *App) SaveSettings(s Settings) error {
 			return err
 		}
 	}
-	a.queue.SetMaxConcurrent(a.maxConcurrent())
+	if a.CanUseProFeature("speedLimit") && s.SpeedLimitKiB != a.speedLimitKiB() {
+		if err := a.store.SetSetting("speedLimitKiB", strconv.Itoa(s.SpeedLimitKiB)); err != nil {
+			return err
+		}
+	}
+	a.applyQueueEntitlement()
 	return nil
 }
 

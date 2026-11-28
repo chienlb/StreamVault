@@ -18,6 +18,37 @@ type BatchResult struct {
 	Failed []string `json:"failed"`
 }
 
+func (a *App) ImportURLList(existing, contents string) ([]string, error) {
+	if !a.CanUseProFeature("urlListImport") {
+		return nil, fmt.Errorf("importing a URL list requires an eligible license")
+	}
+	if len(existing)+len(contents) > 128*1024 {
+		return nil, fmt.Errorf("URL list exceeds 128 KiB")
+	}
+	urls := make([]string, 0)
+	seen := make(map[string]bool)
+	for _, text := range []string{existing, contents} {
+		for i, raw := range strings.Split(strings.TrimPrefix(text, "\ufeff"), "\n") {
+			url := strings.TrimSpace(raw)
+			if url == "" || strings.HasPrefix(url, "#") || seen[url] {
+				continue
+			}
+			if err := downloader.ValidateURL(url); err != nil {
+				return nil, fmt.Errorf("line %d: %w", i+1, err)
+			}
+			seen[url] = true
+			urls = append(urls, url)
+			if len(urls) > 100 {
+				return nil, fmt.Errorf("enter at most 100 unique URLs")
+			}
+		}
+	}
+	if len(urls) == 0 {
+		return nil, fmt.Errorf("no URLs found")
+	}
+	return urls, nil
+}
+
 func (a *App) AddBatch(urls []string, scheduledAt string) (BatchResult, error) {
 	if len(urls) == 0 || len(urls) > 100 {
 		return BatchResult{}, fmt.Errorf("enter between 1 and 100 URLs")

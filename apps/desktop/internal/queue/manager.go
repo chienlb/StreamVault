@@ -22,14 +22,15 @@ type JobStore interface {
 type EventEmitter func(eventName string, data interface{})
 
 type Manager struct {
-	engine         *downloader.Engine
-	dataDir        string
-	store          JobStore
-	emit           EventEmitter
-	downloadDir    string
-	maxConcurrent  int
-	allowScheduled bool
-	scheduleUntil  time.Time
+	engine          *downloader.Engine
+	dataDir         string
+	store           JobStore
+	emit            EventEmitter
+	downloadDir     string
+	maxConcurrent   int
+	allowScheduled  bool
+	policyUntil     time.Time
+	speedLimitBytes int
 
 	mu      sync.Mutex
 	jobs    map[string]*downloader.Job
@@ -81,12 +82,12 @@ func (m *Manager) Stop() {
 	m.wg.Wait()
 }
 
-func (m *Manager) SetMaxConcurrent(n int) {
+func (m *Manager) SetDownloadPolicy(concurrency int, allowScheduled bool, bytesPerSecond int, until time.Time) {
 	m.mu.Lock()
-	if n < 1 {
-		n = 1
-	}
-	m.maxConcurrent = n
+	m.maxConcurrent = max(1, concurrency)
+	m.allowScheduled = allowScheduled
+	m.speedLimitBytes = bytesPerSecond
+	m.policyUntil = until
 	m.mu.Unlock()
 	m.signal()
 }
@@ -130,14 +131,6 @@ func (m *Manager) LoadFromStore() error {
 		m.jobs[j.ID] = &cp
 	}
 	return nil
-}
-
-func (m *Manager) SetScheduledEnabled(enabled bool, until time.Time) {
-	m.mu.Lock()
-	m.allowScheduled = enabled
-	m.scheduleUntil = until
-	m.mu.Unlock()
-	m.signal()
 }
 
 func (m *Manager) Add(url string) (downloader.Job, error) {
@@ -316,7 +309,7 @@ func (m *Manager) nextQueuedLocked() *downloader.Job {
 		if j.Status != downloader.StatusQueued {
 			continue
 		}
-		if j.ScheduledAt != nil && (!m.allowScheduled || (!m.scheduleUntil.IsZero() && !m.scheduleUntil.After(now)) || j.ScheduledAt.After(now)) {
+		if j.ScheduledAt != nil && (!m.allowScheduled || (!m.policyUntil.IsZero() && !m.policyUntil.After(now)) || j.ScheduledAt.After(now)) {
 			continue
 		}
 		if m.paused[j.ID] || m.cancels[j.ID] != nil {
@@ -331,6 +324,9 @@ func (m *Manager) nextQueuedLocked() *downloader.Job {
 
 func (m *Manager) startJobLocked(job *downloader.Job) {
 	ctx, cancel := context.WithCancel(context.Background())
+	if m.policyUntil.IsZero() || m.policyUntil.After(time.Now()) {
+		ctx = downloader.WithSpeedLimit(ctx, m.speedLimitBytes)
+	}
 	m.cancels[job.ID] = cancel
 	job.Status = downloader.StatusRunning
 	job.UpdatedAt = time.Now()

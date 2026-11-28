@@ -101,8 +101,11 @@ func DownloadPhotos(ctx context.Context, bin string, job *downloader.Job, downlo
 	args := []string{
 		"--dest", sub,
 		"--filename", "{id}_{num}.{extension}",
-		job.URL,
 	}
+	if rate := downloader.SpeedLimit(ctx); rate > 0 {
+		args = append(args, "--limit-rate", fmt.Sprint(rate))
+	}
+	args = append(args, job.URL)
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = sub
 	hideConsole(cmd)

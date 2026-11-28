@@ -50,6 +50,10 @@ export function GetSettings() {
   return window['go']['app']['App']['GetSettings']();
 }
 
+export function ImportURLList(arg1, arg2) {
+  return window['go']['app']['App']['ImportURLList'](arg1, arg2);
+}
+
 export function ListDownloads() {
   return window['go']['app']['App']['ListDownloads']();
 }
