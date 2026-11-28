@@ -96,6 +96,7 @@ export default function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [license, setLicense] = useState<LicenseState | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [savedMaxConcurrent, setSavedMaxConcurrent] = useState<number>();
   const [version, setVersion] = useState("0.1.0");
   const [error, setError] = useState("");
   const [showLicense, setShowLicense] = useState(false);
@@ -125,6 +126,7 @@ export default function App() {
       setJobs(list ?? []);
       setLicense(lic);
       setSettings(set);
+      setSavedMaxConcurrent(set.maxConcurrent);
       if (info?.version) setVersion(info.version);
     } catch (e) {
       setError(String(e));
@@ -185,7 +187,8 @@ export default function App() {
 
   const tier = license?.entitlement?.tier ?? "free";
   const features = license?.entitlement?.features;
-  const maxConcurrent = features?.maxConcurrent ?? 2;
+  const planLimit = features?.maxConcurrent ?? 2;
+  const maxConcurrent = savedMaxConcurrent ?? planLimit;
   const activeCount = sortedJobs.filter(
     (j) => j.status === "running" || j.status === "queued"
   ).length;
@@ -637,11 +640,11 @@ export default function App() {
               />
             </label>
             <label>
-              Max concurrent (cap {maxConcurrent})
+              Max concurrent (plan limit {planLimit})
               <input
                 type="number"
                 min={1}
-                max={maxConcurrent}
+                max={planLimit}
                 value={settings.maxConcurrent}
                 onChange={(e) =>
                   setSettings(

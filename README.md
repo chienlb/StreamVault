@@ -28,7 +28,7 @@ Desktop download manager (Windows-first) with Freemium licensing. Videos downloa
 
 ### Prerequisites
 
-- Go 1.22+
+- Go 1.26+
 - Node.js 20+
 - [Wails CLI](https://wails.io) (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 - PostgreSQL 16 (or `docker compose up -d` in repo root)

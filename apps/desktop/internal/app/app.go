@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -82,7 +83,7 @@ func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
 	_ = a.queue.LoadFromStore()
 	a.restoreLicense()
-	a.queue.SetMaxConcurrent(a.entitlement.Features.MaxConcurrent)
+	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	a.queue.Start()
 	a.bridge = bridge.New(bridge.DefaultAddr, a)
 	if err := a.bridge.Start(); err != nil {
@@ -151,13 +152,21 @@ func (a *App) restoreLicense() {
 
 // --- Wails-bound methods ---
 
+func (a *App) maxConcurrent() int {
+	cap := max(1, a.entitlement.Features.MaxConcurrent)
+	preferred, err := strconv.Atoi(a.store.GetSetting("maxConcurrent", ""))
+	if err == nil && preferred > 0 {
+		return min(cap, preferred)
+	}
+	return cap
+}
+
 func (a *App) GetSettings() Settings {
-	max := a.entitlement.Features.MaxConcurrent
 	return Settings{
 		DownloadDir:   a.store.GetSetting("downloadDir", a.queue.DownloadDir()),
 		LicenseAPIURL: a.store.GetSetting("licenseApiUrl", "http://localhost:3100"),
 		UpdateURL:     update.ManifestURL(a.store.GetSetting("updateUrl", "")),
-		MaxConcurrent: max,
+		MaxConcurrent: a.maxConcurrent(),
 	}
 }
 
@@ -176,12 +185,17 @@ func (a *App) SaveSettings(s Settings) error {
 	if err := a.store.SetSetting("updateUrl", strings.TrimSpace(s.UpdateURL)); err != nil {
 		return err
 	}
-	// Cap user-requested concurrency by entitlement
-	capN := a.entitlement.Features.MaxConcurrent
-	if s.MaxConcurrent > 0 && s.MaxConcurrent < capN {
-		capN = s.MaxConcurrent
+	if s.MaxConcurrent != a.maxConcurrent() {
+		cap := max(1, a.entitlement.Features.MaxConcurrent)
+		preferred := ""
+		if s.MaxConcurrent > 0 && s.MaxConcurrent < cap {
+			preferred = strconv.Itoa(s.MaxConcurrent)
+		}
+		if err := a.store.SetSetting("maxConcurrent", preferred); err != nil {
+			return err
+		}
 	}
-	a.queue.SetMaxConcurrent(capN)
+	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	return nil
 }
 
@@ -257,7 +271,7 @@ func (a *App) ActivateLicense(key string) (LicenseState, error) {
 	a.licenseKey = key
 	a.entitlement = ent
 	_ = a.store.SaveLicenseCache(key, token, ent)
-	a.queue.SetMaxConcurrent(ent.Features.MaxConcurrent)
+	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	return a.GetLicenseState(), nil
 }
 
@@ -269,7 +283,7 @@ func (a *App) DeactivateLicense() (LicenseState, error) {
 	a.licenseKey = ""
 	a.entitlement = license.FreeEntitlement(a.license.DeviceID)
 	_ = a.store.ClearLicenseCache()
-	a.queue.SetMaxConcurrent(a.entitlement.Features.MaxConcurrent)
+	a.queue.SetMaxConcurrent(a.maxConcurrent())
 	return a.GetLicenseState(), nil
 }
 

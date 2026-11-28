@@ -1,11 +1,17 @@
 package update
 
 import (
-	"fmt"
+	"io"
 	"net/http"
-	"net/http/httptest"
+	"strings"
 	"testing"
 )
+
+type manifestTransport func(*http.Request) (*http.Response, error)
+
+func (transport manifestTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return transport(req)
+}
 
 func TestCheckManifest(t *testing.T) {
 	for _, tc := range []struct {
@@ -27,12 +33,13 @@ func TestCheckManifest(t *testing.T) {
 		{"malformed response", 200, `{"version":"1.0.0"}{}`, "windows", "", false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				w.WriteHeader(tc.status)
-				fmt.Fprint(w, tc.body)
-			}))
-			defer server.Close()
-			got, err := check(server.Client(), server.URL, tc.platform)
+			client := &http.Client{Transport: manifestTransport(func(_ *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: tc.status,
+					Body:       io.NopCloser(strings.NewReader(tc.body)),
+				}, nil
+			})}
+			got, err := check(client, "https://example.com/update.json", tc.platform)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("error = %v, want error %v", err, tc.wantErr)
 			}
