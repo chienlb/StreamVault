@@ -1,0 +1,73 @@
+name: Verify released Windows installer
+on:
+  push:
+    branches: ['codex/verify-windows-v0.1.0']
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download published installer and verify SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $name = 'StreamVault-0.1.0-Windows-x64-Setup.exe'
+          gh release download v0.1.0 --repo $env:GITHUB_REPOSITORY --pattern $name --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download published release' }
+          $file = Join-Path $env:RUNNER_TEMP $name
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          if ($hash -ne 'C7054BA7AD77F3FCE51BD7645CD7DE788C9B5094204315EC4E7E0BAF1B9F041B') { throw 'Unexpected installer hash' }
+          Write-Host "Verified published asset $hash"
+      - name: Install on a fresh Windows VM
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:ProgramFiles 'StreamVault\StreamVault'
+          $data = Join-Path $env:APPDATA 'StreamVault'
+          if ((Test-Path $install) -or (Test-Path $data) -or (Get-Process StreamVault -ErrorAction SilentlyContinue)) { throw 'StreamVault was already present' }
+          Write-Host "Fresh runner image: $env:ImageOS $env:ImageVersion"
+          $file = Join-Path $env:RUNNER_TEMP 'StreamVault-0.1.0-Windows-x64-Setup.exe'
+          $setup = Start-Process -FilePath $file -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          foreach ($name in 'StreamVault.exe','uninstall.exe') {
+            if (!(Test-Path (Join-Path $install $name))) { throw "Installed file missing: $name" }
+          }
+          if (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'StreamVault' })) { throw 'Uninstall registration missing' }
+          Write-Host 'Installation verified'
+      - name: Launch installed application and download from its UI
+        shell: pwsh
+        run: |
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=19479'
+          $app = Join-Path $env:ProgramFiles 'StreamVault\StreamVault\StreamVault.exe'
+          $process = Start-Process -FilePath $app -PassThru -WindowStyle Hidden
+          try {
+            node .github/workflows/windows-release-smoke.mjs
+            if ($LASTEXITCODE -ne 0) {
+              $process.Refresh()
+              Write-Host "StreamVault exited: $($process.HasExited)"
+              Get-Process StreamVault,msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Name,Id,SessionId
+              throw 'Application smoke test failed'
+            }
+            if (-not $process.WaitForExit(10000)) { throw 'The application did not close normally' }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue }
+          }
+      - name: Uninstall and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:ProgramFiles 'StreamVault\StreamVault'
+          $uninstaller = Join-Path $install 'uninstall.exe'
+          if (!(Test-Path $uninstaller)) { throw 'Uninstaller does not exist' }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+          if ($uninstall.ExitCode -ne 0) { throw "Uninstaller exited with $($uninstall.ExitCode)" }
+          $deadline = (Get-Date).AddSeconds(20)
+          do {
+            $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'StreamVault' }
+            if (!(Test-Path $install) -and !$entry) { Write-Host 'Uninstall verified'; exit 0 }
+            Start-Sleep -Milliseconds 500
+          } while ((Get-Date) -lt $deadline)
+          throw 'Installed files or uninstall registration still present'
