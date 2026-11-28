@@ -156,7 +156,7 @@ func (a *App) GetSettings() Settings {
 	return Settings{
 		DownloadDir:   a.store.GetSetting("downloadDir", a.queue.DownloadDir()),
 		LicenseAPIURL: a.store.GetSetting("licenseApiUrl", "http://localhost:3100"),
-		UpdateURL:     a.store.GetSetting("updateUrl", update.DefaultManifestURL),
+		UpdateURL:     update.ManifestURL(a.store.GetSetting("updateUrl", "")),
 		MaxConcurrent: max,
 	}
 }
@@ -173,8 +173,8 @@ func (a *App) SaveSettings(s Settings) error {
 		_ = a.store.SetSetting("licenseApiUrl", s.LicenseAPIURL)
 		a.license.BaseURL = s.LicenseAPIURL
 	}
-	if s.UpdateURL != "" {
-		_ = a.store.SetSetting("updateUrl", s.UpdateURL)
+	if err := a.store.SetSetting("updateUrl", strings.TrimSpace(s.UpdateURL)); err != nil {
+		return err
 	}
 	// Cap user-requested concurrency by entitlement
 	capN := a.entitlement.Features.MaxConcurrent
@@ -274,7 +274,7 @@ func (a *App) DeactivateLicense() (LicenseState, error) {
 }
 
 func (a *App) CheckForUpdates() (update.Result, error) {
-	url := a.store.GetSetting("updateUrl", update.DefaultManifestURL)
+	url := a.store.GetSetting("updateUrl", "")
 	return update.Check(url)
 }
 

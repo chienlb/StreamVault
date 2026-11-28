@@ -17,7 +17,7 @@ import {
   SaveSettings,
 } from "../wailsjs/go/app/App";
 import { app, downloader, update } from "../wailsjs/go/models";
-import { EventsOn } from "../wailsjs/runtime/runtime";
+import { BrowserOpenURL, EventsOn } from "../wailsjs/runtime/runtime";
 import { SpeedChart, type SpeedSample } from "./SpeedChart";
 import { TitleBar } from "./TitleBar";
 
@@ -265,6 +265,8 @@ export default function App() {
   }
 
   async function onCheckUpdate() {
+    setError("");
+    setUpdateInfo(null);
     setBusy(true);
     try {
       const res = await CheckForUpdates();
@@ -318,9 +320,17 @@ export default function App() {
         {error && <div className="banner error">{error}</div>}
         {updateInfo && (
           <div className={`banner ${updateInfo.updateAvailable ? "warn" : ""}`}>
-            {updateInfo.updateAvailable
-              ? `Update available: ${updateInfo.latestVersion}`
-              : `You're on the latest build (${updateInfo.latestVersion})`}
+            <div>
+              {updateInfo.updateAvailable
+                ? `Update available: ${updateInfo.latestVersion}`
+                : `No newer release found (installed ${updateInfo.currentVersion})`}
+              {updateInfo.notes && <div>{updateInfo.notes}</div>}
+            </div>
+            {updateInfo.downloadUrl && (
+              <button className="btn" onClick={() => BrowserOpenURL(updateInfo.downloadUrl!)}>
+                Download update
+              </button>
+            )}
           </div>
         )}
         {tier === "free" ? (

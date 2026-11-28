@@ -20,7 +20,7 @@ Desktop download manager (Windows-first) with Freemium licensing. Videos downloa
 - Download history, progress, speed, ETA
 - License activation against License API
 - Browser extension bridge + Capture extension
-- App update check stub
+- Desktop update checks with release notes and a platform-specific download link
 
 **Not in Phase 1:** storefront/payment, FFmpeg convert UI, batch/schedule UI (Pro gates reserved). DRM sites stay blocked.
 
@@ -65,6 +65,25 @@ Or build:
 ```bash
 cd apps/desktop
 wails build
+```
+
+### Desktop updates
+
+Set **Update manifest URL** in desktop Settings to the HTTPS address of your release manifest. Publish the installer before updating the manifest. Use a stable three-part version.
+
+```json
+{
+  "version": "0.2.0",
+  "notes": "Release notes shown in StreamVault.",
+  "windowsUrl": "https://downloads.example.com/StreamVault-0.2.0.exe"
+}
+```
+
+Set the installed version and default feed when building a Windows release:
+
+```powershell
+cd apps/desktop
+./scripts/build-windows.ps1 -Version 0.2.0 -UpdateManifestUrl https://downloads.example.com/update.json
 ```
 
 ### Dev license keys (after seed)
