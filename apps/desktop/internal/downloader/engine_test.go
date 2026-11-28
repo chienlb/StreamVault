@@ -11,6 +11,32 @@ import (
 	"time"
 )
 
+func TestHTTPDownloadAppliesSpeedLimit(t *testing.T) {
+	payload := make([]byte, 16*1024)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Length", "16384")
+		if r.Method != http.MethodHead {
+			_, _ = w.Write(payload)
+		}
+	}))
+	defer srv.Close()
+	dest := filepath.Join(t.TempDir(), "file.bin")
+	job := &Job{URL: srv.URL + "/file.bin", SavePath: dest}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	start := time.Now()
+	if err := NewEngine().Download(WithSpeedLimit(ctx, 32*1024), job, nil); err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(start) < 480*time.Millisecond {
+		t.Fatal("HTTP transfer exceeded its configured cap")
+	}
+	if info, err := os.Stat(dest); err != nil || info.Size() != int64(len(payload)) {
+		t.Fatalf("downloaded file = %v, %v", info, err)
+	}
+}
+
 func TestDownloadResume(t *testing.T) {
 	payload := make([]byte, 64*1024)
 	for i := range payload {

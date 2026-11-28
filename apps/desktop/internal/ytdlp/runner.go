@@ -255,7 +255,9 @@ func (r *Runner) buildArgs(ctx context.Context, dataDir, downloadDir, rawURL, co
 		args = append(args, "--cookies-from-browser", cookiesBrowser)
 	}
 
-	if aria, err := exec.LookPath("aria2c"); err == nil && aria != "" {
+	if rate := downloader.SpeedLimit(ctx); rate > 0 {
+		args = append(args, "--limit-rate", fmt.Sprint(rate), "--concurrent-fragments", "1", "--downloader", "native")
+	} else if aria, err := exec.LookPath("aria2c"); err == nil && aria != "" {
 		args = append(args,
 			"--downloader", "aria2c",
 			"--downloader-args", "aria2c:-x16 -s16 -k1M -j16 --file-allocation=none",

@@ -14,7 +14,7 @@ export namespace app {
 	        this.failed = source["failed"];
 	    }
 	}
-export class LicenseState {
+	export class LicenseState {
 	    activated: boolean;
 	    licenseKey: string;
 	    tokenPresent: boolean;
@@ -59,6 +59,7 @@ export class LicenseState {
 	    licenseApiUrl: string;
 	    updateUrl: string;
 	    maxConcurrent: number;
+	    speedLimitKiB: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -70,6 +71,7 @@ export class LicenseState {
 	        this.licenseApiUrl = source["licenseApiUrl"];
 	        this.updateUrl = source["updateUrl"];
 	        this.maxConcurrent = source["maxConcurrent"];
+	        this.speedLimitKiB = source["speedLimitKiB"];
 	    }
 	}
 

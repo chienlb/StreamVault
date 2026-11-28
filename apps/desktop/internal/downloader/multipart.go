@@ -214,8 +214,11 @@ func (e *Engine) fetchRangeOnce(
 	buf := make([]byte, multipartChunkSize)
 	offset := start
 	for {
-		n, readErr := resp.Body.Read(buf)
+		n, readErr := resp.Body.Read(rateBuffer(ctx, buf))
 		if n > 0 {
+			if err := waitForBytes(ctx, n); err != nil {
+				return offset - start, err
+			}
 			writeMu.Lock()
 			_, werr := f.WriteAt(buf[:n], offset)
 			writeMu.Unlock()

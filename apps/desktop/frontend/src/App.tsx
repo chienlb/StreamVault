@@ -10,6 +10,7 @@ import {
   GetAppInfo,
   GetLicenseState,
   GetSettings,
+  ImportURLList,
   ListDownloads,
   OpenDownloadFolder,
   OpenJobFolder,
@@ -231,6 +232,26 @@ export default function App() {
     await startDownload(url);
   }
 
+  async function onImportURLs(file: File) {
+    setNotice("");
+    setError("");
+    if (file.size > 128 * 1024) {
+      setError("Choose a UTF-8 text file up to 128 KiB.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      const urls = await ImportURLList(batchURLs, text);
+      setBatchURLs(urls.join("\n"));
+      setNotice(`${urls.length} unique URLs ready to review.`);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onBatch(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -376,8 +397,18 @@ export default function App() {
           <form className="composer batch-composer" onSubmit={onBatch}>
             <label className="composer-field">
               <span className="composer-label">Download URLs, one per line</span>
-              <textarea value={batchURLs} onChange={(e) => setBatchURLs(e.target.value)} rows={4} required />
+              <textarea value={batchURLs} onChange={(e) => setBatchURLs(e.target.value)} rows={4} required disabled={busy} />
             </label>
+            {features?.urlListImport && (
+              <label className="composer-field">
+                <span className="composer-label">Import a text file</span>
+                <input type="file" accept=".txt,text/plain" disabled={busy} onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void onImportURLs(file);
+                }} />
+              </label>
+            )}
             {features?.schedule && (
               <label className="composer-field">
                 <span className="composer-label">Start at local time (optional)</span>
@@ -742,6 +773,13 @@ export default function App() {
                 }
               />
             </label>
+            {features?.speedLimit && (
+              <label>
+                Per-download speed limit (KiB/s, 0 for unlimited)
+                <input type="number" min={0} max={1048576} step={1} value={settings.speedLimitKiB}
+                  onChange={(e) => setSettings(app.Settings.createFrom({ ...settings, speedLimitKiB: Number(e.target.value) }))} />
+              </label>
+            )}
             <div className="panel-actions">
               <button className="btn btn-ghost" onClick={() => setShowSettings(false)}>
                 Cancel

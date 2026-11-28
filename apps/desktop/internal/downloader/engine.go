@@ -261,8 +261,11 @@ func (e *Engine) downloadAttempt(ctx context.Context, job *Job, offset int64, on
 	}
 
 	for {
-		n, readErr := resp.Body.Read(buf)
+		n, readErr := resp.Body.Read(rateBuffer(ctx, buf))
 		if n > 0 {
+			if err := waitForBytes(ctx, n); err != nil {
+				return err
+			}
 			if _, werr := f.Write(buf[:n]); werr != nil {
 				return werr
 			}

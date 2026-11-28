@@ -27,6 +27,8 @@ Desktop download manager (Windows-first) with Freemium licensing. Videos downloa
 - Register and sign in on the web to manage your profile, password, trial, license keys, and activated devices.
 - Buy a one-year Pro license or a Lifetime license through Stripe Checkout. Each payment creates a separate one-device key. Pro expires after 365 days and does not automatically renew.
 - Trial, Pro, and Lifetime can queue up to 100 URLs at once and schedule one-time downloads. The desktop app must be running to start a download. Overdue jobs start when the desktop app is open, the feature is licensed, and the queue has room.
+- Import UTF-8 text files in **Batch or schedule**, with one URL per line. Blank lines and lines beginning with `#` are skipped. Review the imported URLs before queuing. The list is limited to 100 unique URLs.
+- Set a per-download speed limit in desktop Settings. Use `0` for unlimited. The setting applies when a download starts or resumes. HTTP range workers share the same limit within each download.
 - Convert a finished download from History to MP4, MKV, or MP3. StreamVault uses FFmpeg and saves a new file next to the original.
 
 ## Quick start
