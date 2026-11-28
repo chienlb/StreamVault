@@ -1,0 +1,66 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  web-and-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: streamvault
+          POSTGRES_PASSWORD: streamvault
+          POSTGRES_DB: streamvault_licenses
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U streamvault -d streamvault_licenses" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/license-api/package-lock.json
+      - run: npm ci
+        working-directory: apps/license-api
+      - run: npm run test:integration
+        working-directory: apps/license-api
+        env:
+          RUN_POSTGRES_INTEGRATION: '1'
+          MEMORY_MODE: 'false'
+          DATABASE_URL: postgres://streamvault:streamvault@127.0.0.1:5432/streamvault_licenses
+      - run: node apps/license-api/node_modules/typescript/bin/tsc -p packages/shared/tsconfig.json --noEmit
+      - run: for f in apps/extension/*.js; do node --check "$f" || exit; done
+      - run: npm ci && npm run build
+        working-directory: apps/web
+  desktop:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/desktop/go.mod
+          cache-dependency-path: apps/desktop/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build desktop frontend
+        run: npm ci && npm run build
+        working-directory: apps/desktop/frontend
+      - name: Install FFmpeg for conversion tests
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test desktop
+        shell: pwsh
+        run: |
+          ffmpeg -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -count=1 ./...
+        working-directory: apps/desktop

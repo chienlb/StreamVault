@@ -46,6 +46,19 @@ class PasswordDto {
   password!: string;
 }
 
+class ForgotPasswordDto {
+  @IsEmail() @Length(3, 254)
+  email!: string;
+}
+
+class ResetPasswordDto {
+  @IsString() @Matches(/^[A-Za-z0-9_-]{43}$/)
+  token!: string;
+
+  @IsString() @Length(8, 128)
+  password!: string;
+}
+
 class CheckoutDto {
   @IsIn(["pro", "lifetime"])
   plan!: PaidPlan;
@@ -84,6 +97,25 @@ export class AccountsController {
     const session = await this.accounts.login(input.email, input.password, input.remember ?? false);
     await this.accounts.logout(readToken(req));
     res.cookie(cookieName, session.token, {...cookieOptions, maxAge: session.maxAge});
+    return {ok: true};
+  }
+
+  @Post("forgot-password")
+  @HttpCode(202)
+  @Header("Cache-Control", "no-store")
+  forgotPassword(@Req() req: Request, @Body() input: ForgotPasswordDto) {
+    checkMutation(req);
+    this.accounts.requestPasswordReset(input.email);
+    return {ok: true};
+  }
+
+  @Post("reset-password")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async resetPassword(@Req() req: Request, @Res({passthrough: true}) res: Response, @Body() input: ResetPasswordDto) {
+    checkMutation(req);
+    await this.accounts.resetPassword(input.token, input.password);
+    res.clearCookie(cookieName, cookieOptions);
     return {ok: true};
   }
 

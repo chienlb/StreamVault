@@ -54,7 +54,7 @@ try {
         Write-Host 'WebView2 bootstrapper process was not observed.'
     }
     $version = Get-RuntimeVersion $machineKey
-    $binary = Get-RuntimeBinary $machineRoot | Where-Object { $_.Directory.Name -eq $version.ToString() } | Select-Object -First 1
+    $binary = Get-RuntimeBinary $machineRoot | Where-Object { $version -and $_.Directory.Name -eq $version.ToString() } | Select-Object -First 1
     if ($setup.ExitCode -ne 0 -or -not $version -or -not $binary) {
         Write-Host "StreamVault exit: $($setup.ExitCode); machine WebView2 version: $version"
         foreach ($candidate in @('C:\Windows\Temp\msedge_installer.log', (Join-Path $env:TEMP 'msedge_installer.log'), (Join-Path ${env:ProgramData} 'Microsoft\EdgeUpdate\Log\MicrosoftEdgeUpdate.log'))) {

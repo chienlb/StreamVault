@@ -1,0 +1,120 @@
+name: Windows release
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'scripts/ci/**'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version from apps/desktop/wails.json, without v
+        type: string
+        required: true
+      publish:
+        description: Require signing and publish to the public distribution repository
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: windows-release-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' || !inputs.publish
+    runs-on: windows-2022
+    environment: ${{ inputs.publish && 'windows-release' || 'windows-verification' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/desktop/go.mod
+          cache-dependency-path: apps/desktop/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS'
+          if (!(Test-Path (Join-Path $nsis 'makensis.exe'))) { throw 'NSIS installation not found' }
+          $nsis | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build installer
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+          WINDOWS_DISTRIBUTION_REPO: ${{ vars.WINDOWS_DISTRIBUTION_REPO }}
+          WINDOWS_SIGNING_PFX_BASE64: ${{ inputs.publish && github.ref == 'refs/heads/main' && secrets.WINDOWS_SIGNING_PFX_BASE64 || '' }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ inputs.publish && github.ref == 'refs/heads/main' && secrets.WINDOWS_SIGNING_PFX_PASSWORD || '' }}
+          WINDOWS_SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_SIGNING_TIMESTAMP_URL }}
+        run: |
+          if (!$env:VERSION) { $env:VERSION = (Get-Content apps/desktop/wails.json -Raw | ConvertFrom-Json).info.productVersion }
+          $sign = $env:PUBLISH -eq 'true'
+          if ($sign -and !$env:WINDOWS_DISTRIBUTION_REPO) { throw 'Set WINDOWS_DISTRIBUTION_REPO' }
+          $args = @{Version=$env:VERSION; OutputDir='release'; RequireSignature=$sign}
+          if ($env:WINDOWS_DISTRIBUTION_REPO) { $args.DistributionRepo = $env:WINDOWS_DISTRIBUTION_REPO }
+          ./scripts/ci/build-windows-release.ps1 @args
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: release/
+          if-no-files-found: error
+  verify:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release
+      - name: Verify the exact installer on Windows without WebView2
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if (!$env:VERSION) { $env:VERSION = (Get-Content apps/desktop/wails.json -Raw | ConvertFrom-Json).info.productVersion }
+          ./scripts/ci/verify-windows-release.ps1 -Version $env:VERSION -Installer "release/StreamVault-$env:VERSION-Windows-x64-Setup.exe" -Checksum "release/StreamVault-$env:VERSION-SHA256SUMS.txt" -RequireSignature:($env:PUBLISH -eq 'true')
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: windows-release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release
+      - name: Publish to the public distribution repository
+        env:
+          GH_TOKEN: ${{ secrets.WINDOWS_DISTRIBUTION_TOKEN }}
+          DISTRIBUTION_REPO: ${{ vars.WINDOWS_DISTRIBUTION_REPO }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$DISTRIBUTION_REPO" =~ ^[[:alnum:]_.-]+/[[:alnum:]_.-]+$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -n "$GH_TOKEN"
+          repo_info=$(gh api "repos/$DISTRIBUTION_REPO")
+          test "$(jq -r .private <<<"$repo_info")" = false
+          target=$(jq -r .default_branch <<<"$repo_info")
+          cd release
+          sha256sum -c "StreamVault-$VERSION-SHA256SUMS.txt"
+          installer="StreamVault-$VERSION-Windows-x64-Setup.exe"
+          checksum="StreamVault-$VERSION-SHA256SUMS.txt"
+          tag="v$VERSION"
+          test "$(jq -r .version update.json)" = "$VERSION"
+          test "$(jq -r .windowsUrl update.json)" = "https://github.com/$DISTRIBUTION_REPO/releases/download/$tag/$installer"
+          gh release create "$tag" "$installer" "$checksum" update.json --draft --repo "$DISTRIBUTION_REPO" --target "$target" --title "StreamVault $VERSION" --notes "Signed Windows x64 build of $GITHUB_SHA. Windows installer verification passed."
+          gh release edit "$tag" --repo "$DISTRIBUTION_REPO" --draft=false --latest
+          curl --fail --silent --show-error --location "https://github.com/$DISTRIBUTION_REPO/releases/latest/download/update.json" | cmp - update.json
+          curl --fail --silent --show-error --location "https://github.com/$DISTRIBUTION_REPO/releases/download/$tag/$installer" | cmp - "$installer"

@@ -16,6 +16,12 @@ export class Account {
 
   @Column({ type: "timestamptz", nullable: true })
   trialStartedAt!: Date | null;
+
+  @Column({ type: "varchar", length: 64, nullable: true, unique: true })
+  resetTokenHash!: string | null;
+
+  @Column({ type: "timestamptz", nullable: true })
+  resetExpiresAt!: Date | null;
 }
 
 @Entity("account_sessions")
