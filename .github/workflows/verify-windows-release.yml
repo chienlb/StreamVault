@@ -1,0 +1,79 @@
+name: Verify released Windows installer without WebView2
+on:
+  push:
+    branches: ['codex/verify-windows-v0.1.1']
+permissions:
+  contents: write
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release installer and verify SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $name = 'StreamVault-0.1.1-Windows-x64-Setup.exe'
+          $file = Join-Path $env:RUNNER_TEMP $name
+          $asset = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/803156269"
+          curl.exe --fail --silent --show-error --location -H "Authorization: Bearer $env:GH_TOKEN" -H 'Accept: application/octet-stream' --output $file $asset
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download draft release asset' }
+          if ((Get-Item $file).VersionInfo.ProductVersion -ne '0.1.1') { throw 'Unexpected Windows product version' }
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          if ($hash -ne '6D4A587F4CD8174518D9E8F16CC8BD2C26344588A6D742269583AA392366C539') { throw 'Unexpected installer hash' }
+          Write-Host "Verified draft asset $hash"
+      - name: Install StreamVault and verify WebView2 provisioning
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:ProgramFiles 'StreamVault\StreamVault'
+          $data = Join-Path $env:APPDATA 'StreamVault'
+          if ((Test-Path $install) -or (Test-Path $data) -or (Get-Process StreamVault -ErrorAction SilentlyContinue)) { throw 'StreamVault was already present' }
+          Write-Host "Fresh runner image: $env:ImageOS $env:ImageVersion"
+          $file = Join-Path $env:RUNNER_TEMP 'StreamVault-0.1.1-Windows-x64-Setup.exe'
+          ./.github/workflows/windows-webview-prerequisite.ps1 -Installer $file
+          foreach ($name in 'StreamVault.exe','uninstall.exe') {
+            if (!(Test-Path (Join-Path $install $name))) { throw "Installed file missing: $name" }
+          }
+          if (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'StreamVault' })) { throw 'Uninstall registration missing' }
+          Write-Host 'Installation verified'
+      - name: Launch installed application and download from its UI
+        shell: pwsh
+        run: |
+          $fixture = Start-Process -FilePath (Get-Command node).Source -ArgumentList '.github/workflows/windows-release-smoke.mjs' -PassThru -WindowStyle Hidden
+          $app = Join-Path $env:ProgramFiles 'StreamVault\StreamVault\StreamVault.exe'
+          $process = Start-Process -FilePath $app -PassThru -WindowStyle Normal
+          try {
+            powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .github/workflows/windows-release-native.ps1 -AppProcessId $process.Id
+            if ($LASTEXITCODE -ne 0) {
+              $process.Refresh()
+              Write-Host "StreamVault exited: $($process.HasExited)"
+              Get-Process StreamVault,msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Name,Id,SessionId,MainWindowTitle | Out-Host
+              Get-CimInstance Win32_Process -Filter "Name = 'StreamVault.exe' OR Name = 'msedgewebview2.exe'" | Format-List ProcessId,ParentProcessId,SessionId,CommandLine | Out-Host
+              Write-Host "Runner session: $((Get-Process -Id $PID).SessionId)"
+              try { Invoke-RestMethod 'http://127.0.0.1:17832/health' -TimeoutSec 3 | ConvertTo-Json | Write-Host } catch { Write-Host $_.Exception.Message }
+              Get-ChildItem (Join-Path $env:APPDATA 'StreamVault') -ErrorAction SilentlyContinue | Format-Table Name,Length | Out-Host
+              throw 'Application smoke test failed'
+            }
+            if (-not $process.WaitForExit(10000)) { throw 'The application did not close normally' }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue }
+            Stop-Process -Id $fixture.Id -ErrorAction SilentlyContinue
+          }
+      - name: Uninstall and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:ProgramFiles 'StreamVault\StreamVault'
+          $uninstaller = Join-Path $install 'uninstall.exe'
+          if (!(Test-Path $uninstaller)) { throw 'Uninstaller does not exist' }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+          if ($uninstall.ExitCode -ne 0) { throw "Uninstaller exited with $($uninstall.ExitCode)" }
+          $deadline = (Get-Date).AddSeconds(20)
+          do {
+            $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'StreamVault' }
+            if (!(Test-Path $install) -and !$entry) { Write-Host 'Uninstall verified'; exit 0 }
+            Start-Sleep -Milliseconds 500
+          } while ((Get-Date) -lt $deadline)
+          throw 'Installed files or uninstall registration still present'
