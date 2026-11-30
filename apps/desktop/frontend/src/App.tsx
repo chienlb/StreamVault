@@ -1,12 +1,10 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivateLicense,
   AddBatch,
   AddDownload,
   ConvertDownload,
   CancelDownload,
   CheckForUpdates,
-  DeactivateLicense,
   GetAppInfo,
   GetLicenseState,
   GetSettings,
@@ -104,12 +102,9 @@ export default function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [license, setLicense] = useState<LicenseState | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [savedMaxConcurrent, setSavedMaxConcurrent] = useState<number>();
   const [version, setVersion] = useState("");
   const [error, setError] = useState("");
-  const [showLicense, setShowLicense] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [licenseKey, setLicenseKey] = useState("");
   const [updateInfo, setUpdateInfo] = useState<UpdateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("queue");
@@ -134,7 +129,6 @@ export default function App() {
       setJobs(list ?? []);
       setLicense(lic);
       setSettings(set);
-      setSavedMaxConcurrent(set.maxConcurrent);
       if (info?.version) setVersion(info.version);
     } catch (e) {
       setError(String(e));
@@ -193,10 +187,7 @@ export default function App() {
   );
   const visibleJobs = tab === "queue" ? queueJobs : historyJobs;
 
-  const tier = license?.entitlement?.tier ?? "free";
   const features = license?.entitlement?.features;
-  const planLimit = features?.maxConcurrent ?? 2;
-  const maxConcurrent = savedMaxConcurrent ?? planLimit;
   const activeCount = sortedJobs.filter(
     (j) => j.status === "running" || j.status === "queued"
   ).length;
@@ -292,35 +283,6 @@ export default function App() {
     }
   }
 
-  async function onActivate() {
-    setBusy(true);
-    setError("");
-    try {
-      const state = await ActivateLicense(licenseKey.trim());
-      setLicense(state);
-      setShowLicense(false);
-      setLicenseKey("");
-      await refresh();
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onDeactivate() {
-    setBusy(true);
-    try {
-      const state = await DeactivateLicense();
-      setLicense(state);
-      await refresh();
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function onSaveSettings() {
     if (!settings) return;
     setBusy(true);
@@ -352,13 +314,11 @@ export default function App() {
   return (
     <div className="app shell">
       <TitleBar
-        subtitle={`${version ? `v${version} · ` : ""}${activeCount}/${maxConcurrent} active`}
-        tier={tier}
+        subtitle={`${version ? `v${version} · ` : ""}${activeCount} active`}
         busy={busy}
         onFolder={() => OpenDownloadFolder()}
         onUpdates={onCheckUpdate}
         onSettings={() => setShowSettings(true)}
-        onLicense={() => setShowLicense(true)}
       />
 
       <main className="main">
@@ -374,11 +334,9 @@ export default function App() {
             />
           </div>
           <div className="composer-actions">
-            {(features?.batchDownload || features?.schedule) && (
-              <button className="btn btn-ghost" type="button" aria-expanded={showBatch} onClick={() => setShowBatch(!showBatch)}>
-                Batch or schedule
-              </button>
-            )}
+            <button className="btn btn-ghost" type="button" aria-expanded={showBatch} onClick={() => setShowBatch(!showBatch)}>
+              Batch or schedule
+            </button>
             <button
               className="btn btn-ghost"
               type="button"
@@ -393,7 +351,7 @@ export default function App() {
           </div>
         </form>
 
-        {showBatch && (features?.batchDownload || features?.schedule) && (
+        {showBatch && (
           <form className="composer batch-composer" onSubmit={onBatch}>
             <label className="composer-field">
               <span className="composer-label">Download URLs, one per line</span>
@@ -438,23 +396,6 @@ export default function App() {
             )}
           </div>
         )}
-        {tier === "free" ? (
-          <div className="banner">
-            <span>
-              Free plan · up to {maxConcurrent} concurrent. Unlock batch & convert with
-              Pro.
-            </span>
-            <button className="btn btn-sm btn-primary" onClick={() => setShowLicense(true)}>
-              Upgrade
-            </button>
-          </div>
-        ) : (
-          <div className="banner pro">
-            {tier} active · {features?.maxConcurrent} concurrent
-            {features?.batchDownload ? " · batch ready" : ""}
-          </div>
-        )}
-
         <SpeedChart
           samples={speedSamples}
           currentBps={currentBps}
@@ -487,7 +428,7 @@ export default function App() {
             </div>
             <span className="list-meta">
               {tab === "queue"
-                ? `${activeCount} active · cap ${maxConcurrent}`
+                ? `${activeCount} active · unlimited`
                 : `${historyJobs.length} saved`}
             </span>
           </div>
@@ -661,54 +602,6 @@ export default function App() {
         </div>
       </main>
 
-      {showLicense && (
-        <div className="panel-backdrop" onClick={() => setShowLicense(false)}>
-          <div className="panel" onClick={(e) => e.stopPropagation()}>
-            <h2>License</h2>
-            <p className="panel-copy">
-              Activate Pro or Lifetime for higher concurrency, batch, and convert
-              gates.
-            </p>
-            <div className="panel-meta">
-              <div>
-                Device <code>{license?.deviceId}</code>
-              </div>
-              <div>
-                Plan <strong>{tier}</strong>
-                {license?.offlineGrace ? " · offline grace" : ""}
-              </div>
-              {license?.tokenPresent && <div>Key {license.licenseKey || "••••"}</div>}
-            </div>
-            <label>
-              License key
-              <input
-                value={licenseKey}
-                onChange={(e) => setLicenseKey(e.target.value)}
-                placeholder="SV-PRO-DEV-0001"
-                spellCheck={false}
-              />
-            </label>
-            <div className="panel-actions">
-              {license?.tokenPresent && tier !== "free" && (
-                <button className="btn" onClick={onDeactivate} disabled={busy}>
-                  Deactivate
-                </button>
-              )}
-              <button className="btn btn-ghost" onClick={() => setShowLicense(false)}>
-                Close
-              </button>
-              <button
-                className="btn btn-primary"
-                onClick={onActivate}
-                disabled={busy || !licenseKey.trim()}
-              >
-                Activate
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {showSettings && settings && (
         <div className="panel-backdrop" onClick={() => setShowSettings(false)}>
           <div className="panel" onClick={(e) => e.stopPropagation()}>
@@ -729,20 +622,6 @@ export default function App() {
               />
             </label>
             <label>
-              License API URL
-              <input
-                value={settings.licenseApiUrl}
-                onChange={(e) =>
-                  setSettings(
-                    app.Settings.createFrom({
-                      ...settings,
-                      licenseApiUrl: e.target.value,
-                    })
-                  )
-                }
-              />
-            </label>
-            <label>
               Update manifest URL
               <input
                 value={settings.updateUrl}
@@ -756,30 +635,6 @@ export default function App() {
                 }
               />
             </label>
-            <label>
-              Max concurrent (plan limit {planLimit})
-              <input
-                type="number"
-                min={1}
-                max={planLimit}
-                value={settings.maxConcurrent}
-                onChange={(e) =>
-                  setSettings(
-                    app.Settings.createFrom({
-                      ...settings,
-                      maxConcurrent: Number(e.target.value) || 1,
-                    })
-                  )
-                }
-              />
-            </label>
-            {features?.speedLimit && (
-              <label>
-                Per-download speed limit (KiB/s, 0 for unlimited)
-                <input type="number" min={0} max={1048576} step={1} value={settings.speedLimitKiB}
-                  onChange={(e) => setSettings(app.Settings.createFrom({ ...settings, speedLimitKiB: Number(e.target.value) }))} />
-              </label>
-            )}
             <div className="panel-actions">
               <button className="btn btn-ghost" onClick={() => setShowSettings(false)}>
                 Cancel

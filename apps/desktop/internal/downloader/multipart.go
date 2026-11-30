@@ -207,8 +207,12 @@ func (e *Engine) fetchRangeOnce(
 		return 0, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusPartialContent && resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusPartialContent {
 		return 0, fmt.Errorf("range %d-%d failed: HTTP %d", start, end, resp.StatusCode)
+	}
+	rangeStart, rangeEnd, _, ok := parseContentRange(resp.Header.Get("Content-Range"))
+	if !ok || rangeStart != start || rangeEnd < start || rangeEnd > end {
+		return 0, fmt.Errorf("range %d-%d returned invalid Content-Range %q", start, end, resp.Header.Get("Content-Range"))
 	}
 
 	buf := make([]byte, multipartChunkSize)
@@ -216,18 +220,22 @@ func (e *Engine) fetchRangeOnce(
 	for {
 		n, readErr := resp.Body.Read(rateBuffer(ctx, buf))
 		if n > 0 {
+			canWrite := int64(n)
+			if offset+canWrite-1 > end {
+				canWrite = end - offset + 1
+			}
 			if err := waitForBytes(ctx, n); err != nil {
 				return offset - start, err
 			}
 			writeMu.Lock()
-			_, werr := f.WriteAt(buf[:n], offset)
+			_, werr := f.WriteAt(buf[:canWrite], offset)
 			writeMu.Unlock()
 			if werr != nil {
 				return offset - start, werr
 			}
-			offset += int64(n)
-			downloaded.Add(int64(n))
-			windowBytes.Add(int64(n))
+			offset += canWrite
+			downloaded.Add(canWrite)
+			windowBytes.Add(canWrite)
 			emit(false)
 		}
 		if readErr == io.EOF {

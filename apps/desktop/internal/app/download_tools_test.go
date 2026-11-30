@@ -18,10 +18,6 @@ func TestImportURLList(t *testing.T) {
 	app := &App{}
 	existing := "https://example.com/a"
 	input := "\ufeff# saved links\r\nhttps://example.com/b\r\nhttps://example.com/a\r\n"
-	if _, err := app.ImportURLList(existing, input); err == nil {
-		t.Fatal("free import was accepted")
-	}
-	app.entitlement.Features = license.DefaultFeatures(license.TierPro)
 	got, err := app.ImportURLList(existing, input)
 	if err != nil || len(got) != 2 || got[0] != existing || got[1] != "https://example.com/b" {
 		t.Fatalf("import = %v, error = %v", got, err)
@@ -29,7 +25,7 @@ func TestImportURLList(t *testing.T) {
 	if _, err := app.ImportURLList(existing, "invalid"); err == nil {
 		t.Fatal("invalid line was accepted")
 	}
-	if _, err := app.ImportURLList(existing, strings.Repeat(" ", 128*1024)); err == nil {
+	if _, err := app.ImportURLList(existing, strings.Repeat(" ", 1024*1024)); err == nil {
 		t.Fatal("oversized import was accepted")
 	}
 }
@@ -44,13 +40,6 @@ func TestBatchAndSchedulePersist(t *testing.T) {
 	a := &App{store: st, queue: queue.NewManager(nil, st, dir, 2, nil)}
 	urls := []string{"https://example.com/a.txt", "https://example.com/b.txt"}
 	when := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
-	if _, err := a.AddBatch(urls, ""); err == nil {
-		t.Fatal("free batch was accepted")
-	}
-	if _, err := a.AddBatch(urls[:1], when.Format(time.RFC3339)); err == nil {
-		t.Fatal("free schedule was accepted")
-	}
-	a.entitlement.Features = license.DefaultFeatures(license.TierPro)
 	if _, err := a.AddBatch([]string{urls[0], "invalid"}, ""); err == nil || len(a.queue.List()) != 0 {
 		t.Fatal("invalid batch changed the queue")
 	}

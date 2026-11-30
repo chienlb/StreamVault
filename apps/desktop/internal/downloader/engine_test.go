@@ -115,3 +115,54 @@ func TestDownloadFull(t *testing.T) {
 		t.Fatalf("filename %q", job.FileName)
 	}
 }
+
+func TestDownloadRejectsTruncatedResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Accept-Ranges", "bytes")
+		w.Header().Set("Content-Length", "1024")
+		if r.Method == http.MethodHead {
+			return
+		}
+		_, _ = w.Write(make([]byte, 512))
+	}))
+	defer srv.Close()
+
+	job := &Job{
+		URL:      srv.URL + "/file.bin",
+		SavePath: filepath.Join(t.TempDir(), "file.bin"),
+	}
+	err := NewEngine().Download(context.Background(), job, nil)
+	if err == nil {
+		t.Fatal("truncated download was reported as successful")
+	}
+	if _, statErr := os.Stat(job.SavePath); statErr == nil {
+		t.Fatal("truncated download finalized as a completed file")
+	}
+}
+
+func TestMultipartRejectsServerIgnoringRange(t *testing.T) {
+	payload := make([]byte, 2*1024*1024)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Length", "2097152")
+		if r.Method == http.MethodHead {
+			w.Header().Set("Accept-Ranges", "bytes")
+			return
+		}
+		_, _ = w.Write(payload)
+	}))
+	defer srv.Close()
+
+	job := &Job{
+		URL:           srv.URL + "/file.bin",
+		SavePath:      filepath.Join(t.TempDir(), "file.bin"),
+		TempPath:      filepath.Join(t.TempDir(), "file.part"),
+		SupportsRange: true,
+		TotalBytes:    int64(len(payload)),
+	}
+	err := NewEngine().downloadMultipart(context.Background(), job, nil)
+	if err == nil {
+		t.Fatal("multipart download accepted HTTP 200 instead of HTTP 206")
+	}
+}

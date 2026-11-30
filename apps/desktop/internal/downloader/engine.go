@@ -274,6 +274,10 @@ func (e *Engine) downloadAttempt(ctx context.Context, job *Job, offset int64, on
 			emit(false)
 		}
 		if readErr == io.EOF {
+			if job.TotalBytes > 0 && job.Downloaded < job.TotalBytes {
+				emit(true)
+				return io.ErrUnexpectedEOF
+			}
 			emit(true)
 			return nil
 		}
@@ -382,4 +386,16 @@ func parseContentRangeTotal(h string) int64 {
 	var total int64
 	_, _ = fmt.Sscanf(parts[1], "%d", &total)
 	return total
+}
+
+func parseContentRange(h string) (start, end, total int64, ok bool) {
+	var unit string
+	if _, err := fmt.Sscanf(h, "%s %d-%d/%d", &unit, &start, &end, &total); err == nil {
+		return start, end, total, unit == "bytes"
+	}
+	// Some servers use an asterisk for an unknown total.
+	if _, err := fmt.Sscanf(h, "%s %d-%d/*", &unit, &start, &end); err == nil {
+		return start, end, 0, unit == "bytes"
+	}
+	return 0, 0, 0, false
 }

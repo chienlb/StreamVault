@@ -9,22 +9,18 @@ import logoUrl from "./assets/logo.png";
 
 type Props = {
   subtitle: string;
-  tier: string;
   busy?: boolean;
   onFolder: () => void;
   onUpdates: () => void;
   onSettings: () => void;
-  onLicense: () => void;
 };
 
 export function TitleBar({
   subtitle,
-  tier,
   busy,
   onFolder,
   onUpdates,
   onSettings,
-  onLicense,
 }: Props) {
   const [maximised, setMaximised] = useState(false);
 
@@ -69,7 +65,6 @@ export function TitleBar({
         </div>
 
         <div className="chrome-actions no-drag">
-          <span className={`tier-tag ${tier}`}>{tier}</span>
           <button className="btn btn-ghost btn-sm" type="button" onClick={onFolder}>
             Folder
           </button>
@@ -83,9 +78,6 @@ export function TitleBar({
           </button>
           <button className="btn btn-sm" type="button" onClick={onSettings}>
             Settings
-          </button>
-          <button className="btn btn-primary btn-sm" type="button" onClick={onLicense}>
-            License
           </button>
         </div>
       </div>

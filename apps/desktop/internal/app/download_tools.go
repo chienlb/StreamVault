@@ -19,11 +19,8 @@ type BatchResult struct {
 }
 
 func (a *App) ImportURLList(existing, contents string) ([]string, error) {
-	if !a.CanUseProFeature("urlListImport") {
-		return nil, fmt.Errorf("importing a URL list requires an eligible license")
-	}
-	if len(existing)+len(contents) > 128*1024 {
-		return nil, fmt.Errorf("URL list exceeds 128 KiB")
+	if len(existing)+len(contents) > 1024*1024 {
+		return nil, fmt.Errorf("URL list exceeds 1 MiB")
 	}
 	urls := make([]string, 0)
 	seen := make(map[string]bool)
@@ -38,8 +35,8 @@ func (a *App) ImportURLList(existing, contents string) ([]string, error) {
 			}
 			seen[url] = true
 			urls = append(urls, url)
-			if len(urls) > 100 {
-				return nil, fmt.Errorf("enter at most 100 unique URLs")
+			if len(urls) > 1000 {
+				return nil, fmt.Errorf("enter at most 1000 unique URLs")
 			}
 		}
 	}
@@ -50,17 +47,11 @@ func (a *App) ImportURLList(existing, contents string) ([]string, error) {
 }
 
 func (a *App) AddBatch(urls []string, scheduledAt string) (BatchResult, error) {
-	if len(urls) == 0 || len(urls) > 100 {
-		return BatchResult{}, fmt.Errorf("enter between 1 and 100 URLs")
-	}
-	if len(urls) > 1 && !a.CanUseProFeature("batchDownload") {
-		return BatchResult{}, fmt.Errorf("batch downloads require an eligible license")
+	if len(urls) == 0 || len(urls) > 1000 {
+		return BatchResult{}, fmt.Errorf("enter between 1 and 1000 URLs")
 	}
 	var when *time.Time
 	if scheduledAt != "" {
-		if !a.CanUseProFeature("schedule") {
-			return BatchResult{}, fmt.Errorf("scheduled downloads require an eligible license")
-		}
 		parsed, err := time.Parse(time.RFC3339, scheduledAt)
 		if err != nil || !parsed.After(time.Now()) {
 			return BatchResult{}, fmt.Errorf("choose a future download time")
@@ -84,9 +75,6 @@ func (a *App) AddBatch(urls []string, scheduledAt string) (BatchResult, error) {
 }
 
 func (a *App) ConvertDownload(id, format string) (string, error) {
-	if !a.CanUseProFeature("convert") {
-		return "", fmt.Errorf("conversion requires an eligible license")
-	}
 	job, err := a.queue.Get(id)
 	if err != nil || job.Status != downloader.StatusCompleted {
 		return "", fmt.Errorf("select a completed download")

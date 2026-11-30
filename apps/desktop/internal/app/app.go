@@ -164,26 +164,14 @@ func entitlementCurrent(ent license.Entitlement) bool {
 }
 
 func (a *App) applyQueueEntitlement() {
-	var deadline time.Time
-	if a.entitlement.ExpiresAt != nil {
-		deadline, _ = time.Parse(time.RFC3339, *a.entitlement.ExpiresAt)
-	}
-	a.queue.SetDownloadPolicy(a.maxConcurrent(), a.CanUseProFeature("schedule"), a.speedLimitKiB()*1024, deadline)
+	a.queue.SetDownloadPolicy(a.maxConcurrent(), true, a.speedLimitKiB()*1024, time.Time{})
 }
 
 func (a *App) maxConcurrent() int {
-	cap := max(1, a.entitlement.Features.MaxConcurrent)
-	preferred, err := strconv.Atoi(a.store.GetSetting("maxConcurrent", ""))
-	if err == nil && preferred > 0 {
-		return min(cap, preferred)
-	}
-	return cap
+	return 64
 }
 
 func (a *App) speedLimitKiB() int {
-	if !a.CanUseProFeature("speedLimit") {
-		return 0
-	}
 	value, err := strconv.Atoi(a.store.GetSetting("speedLimitKiB", ""))
 	if err != nil || value < 0 || value > downloader.MaxSpeedLimitKiB {
 		return 0
@@ -205,9 +193,6 @@ func (a *App) SaveSettings(s Settings) error {
 	if s.SpeedLimitKiB < 0 || s.SpeedLimitKiB > downloader.MaxSpeedLimitKiB {
 		return fmt.Errorf("speed limit must be between 0 and %d KiB/s", downloader.MaxSpeedLimitKiB)
 	}
-	if s.SpeedLimitKiB != 0 && !a.CanUseProFeature("speedLimit") {
-		return fmt.Errorf("speed limits require an eligible license")
-	}
 	if s.DownloadDir != "" {
 		if err := os.MkdirAll(s.DownloadDir, 0o755); err != nil {
 			return err
@@ -221,16 +206,6 @@ func (a *App) SaveSettings(s Settings) error {
 	}
 	if err := a.store.SetSetting("updateUrl", strings.TrimSpace(s.UpdateURL)); err != nil {
 		return err
-	}
-	if s.MaxConcurrent != a.maxConcurrent() {
-		cap := max(1, a.entitlement.Features.MaxConcurrent)
-		preferred := ""
-		if s.MaxConcurrent > 0 && s.MaxConcurrent < cap {
-			preferred = strconv.Itoa(s.MaxConcurrent)
-		}
-		if err := a.store.SetSetting("maxConcurrent", preferred); err != nil {
-			return err
-		}
 	}
 	if a.CanUseProFeature("speedLimit") && s.SpeedLimitKiB != a.speedLimitKiB() {
 		if err := a.store.SetSetting("speedLimitKiB", strconv.Itoa(s.SpeedLimitKiB)); err != nil {
@@ -344,21 +319,17 @@ func (a *App) GetAppInfo() map[string]string {
 }
 
 func (a *App) CanUseProFeature(feature string) bool {
-	if !entitlementCurrent(a.entitlement) {
-		return false
-	}
-	f := a.entitlement.Features
 	switch feature {
 	case "batchDownload":
-		return f.BatchDownload
+		return true
 	case "convert":
-		return f.Convert
+		return true
 	case "speedLimit":
-		return f.SpeedLimit
+		return true
 	case "schedule":
-		return f.Schedule
+		return true
 	case "urlListImport":
-		return f.URLListImport
+		return true
 	default:
 		return false
 	}

@@ -81,12 +81,12 @@ func DefaultFeatures(tier Tier) Features {
 		}
 	default:
 		return Features{
-			MaxConcurrent: 2,
-			BatchDownload: false,
-			Convert:       false,
-			SpeedLimit:    false,
-			Schedule:      false,
-			URLListImport: false,
+			MaxConcurrent: 64,
+			BatchDownload: true,
+			Convert:       true,
+			SpeedLimit:    true,
+			Schedule:      true,
+			URLListImport: true,
 		}
 	}
 }
