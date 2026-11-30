@@ -8,10 +8,19 @@ import (
 )
 
 var tiktokPhotoRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?tiktok\.com/@[^/]+/photo/(\d+)`)
+var tiktokPhotoPathRe = regexp.MustCompile(`(?i)^/@[^/]+/photo/\d+/?$`)
 
 // IsTikTokPhoto reports slideshow/photo posts that yt-dlp cannot download as video.
 func IsTikTokPhoto(raw string) bool {
-	return tiktokPhotoRe.MatchString(strings.TrimSpace(raw))
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host != "tiktok.com" && !strings.HasSuffix(host, ".tiktok.com") {
+		return false
+	}
+	return tiktokPhotoPathRe.MatchString(u.Path)
 }
 
 // TikTokPhotoToVideoURL rewrites /photo/ → /video/ (often yields audio-only in yt-dlp).

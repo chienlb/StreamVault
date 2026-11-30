@@ -15,7 +15,8 @@ Desktop download manager (Windows-first) with Freemium licensing. Videos downloa
 ## Phase 1 scope
 
 - Direct HTTP(S) URL downloads with pause / resume (Range)
-- Site-page downloads via **yt-dlp** (YouTube, TikTok, Vimeo, …) — auto-fetched on first use
+- Site-page downloads via **yt-dlp** (YouTube, TikTok video, Vimeo, …) — auto-fetched on first use
+- TikTok photo posts (`/photo/`) download every image in the post via **gallery-dl** — auto-fetched on first use and saved in a per-post folder
 - Concurrent limit: Free = 2, Pro/Lifetime = configurable (default 8)
 - Download history, progress, speed, ETA
 - License activation against License API
@@ -91,11 +92,10 @@ Windows installers are available in [GitHub Releases](https://github.com/chienlb
 2. Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `apps/extension`.
 3. Open a page with media, open the popup, **Send to StreamVault**.
 
-Or build:
+To build the Windows desktop app with the StreamVault icon:
 
-```bash
-cd apps/desktop
-wails build
+```powershell
+.\scripts\build-windows.ps1
 ```
 
 ### Desktop updates

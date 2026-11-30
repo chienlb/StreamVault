@@ -15,6 +15,14 @@ $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
+$buildDir = Join-Path (Get-Location) 'build'
+New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path (Get-Location) 'appicon.png') -Destination (Join-Path $buildDir 'appicon.png') -Force
+$windowsIcon = Join-Path $buildDir 'windows\icon.ico'
+if (Test-Path -LiteralPath $windowsIcon) {
+    Remove-Item -LiteralPath $windowsIcon -Force
+}
+
 Write-Host "==> Installing frontend deps"
 Set-Location frontend
 npm ci

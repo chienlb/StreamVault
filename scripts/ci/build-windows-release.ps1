@@ -10,6 +10,11 @@ New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 $OutputDir = (Resolve-Path $OutputDir).Path
 Set-Location (Join-Path $PSScriptRoot '../../apps/desktop')
 if ((Get-Content wails.json -Raw | ConvertFrom-Json).info.productVersion -ne $Version) { throw 'Version must match wails.json.' }
+$buildDir = Join-Path (Get-Location) 'build'
+New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path (Get-Location) 'appicon.png') -Destination (Join-Path $buildDir 'appicon.png') -Force
+$windowsIcon = Join-Path $buildDir 'windows\icon.ico'
+if (Test-Path -LiteralPath $windowsIcon) { Remove-Item -LiteralPath $windowsIcon -Force }
 $wails = go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2
 $flags = "-X github.com/streamvault/desktop/internal/update.AppVersion=$Version"
 if ($DistributionRepo) {

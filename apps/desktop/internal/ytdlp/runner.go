@@ -121,6 +121,12 @@ func (r *Runner) Download(ctx context.Context, job *downloader.Job, downloadDir 
 
 	// TikTok /photo/ = image slideshow — yt-dlp unsupported; use gallery-dl.
 	if IsTikTokPhoto(job.URL) {
+		job.FileName = "Preparing TikTok photo downloader…"
+		job.Status = downloader.StatusRunning
+		job.UpdatedAt = time.Now()
+		if onProgress != nil {
+			onProgress(*job)
+		}
 		gdl, err := EnsureGalleryDL(ctx, dataDir)
 		if err != nil {
 			return fmt.Errorf("this TikTok link is a photo post (/photo/), not a video. Install/gallery-dl failed: %w", err)

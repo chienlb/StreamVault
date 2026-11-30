@@ -3,9 +3,11 @@ package ytdlp
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,6 +17,19 @@ import (
 
 	"github.com/streamvault/desktop/internal/downloader"
 )
+
+const (
+	galleryDLReleaseAPI     = "https://codeberg.org/api/v1/repos/mikf/gallery-dl/releases/latest"
+	galleryDLInstallTimeout = 15 * time.Minute
+	galleryDLTLSHandshake   = 60 * time.Second
+)
+
+type galleryDLRelease struct {
+	Assets []struct {
+		Name               string `json:"name"`
+		BrowserDownloadURL string `json:"browser_download_url"`
+	} `json:"assets"`
+}
 
 func galleryDLName() string {
 	if runtime.GOOS == "windows" {
@@ -57,32 +72,32 @@ func installGalleryDLWindows(ctx context.Context, dataDir string) (string, error
 		return "", err
 	}
 	dest := DefaultGalleryDLPath(dataDir)
-	// Standalone Windows binary from gallery-dl releases
-	url := "https://github.com/mikf/gallery-dl/releases/latest/download/gallery-dl.exe"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSHandshakeTimeout = galleryDLTLSHandshake
+	transport.ResponseHeaderTimeout = galleryDLTLSHandshake
+	client := &http.Client{
+		Timeout:   galleryDLInstallTimeout,
+		Transport: transport,
 	}
-	client := &http.Client{Timeout: 3 * time.Minute}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("download gallery-dl: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= 400 {
-		return "", fmt.Errorf("download gallery-dl: HTTP %d", resp.StatusCode)
+	downloadURL, curlErr := latestGalleryDLWindowsAssetWithCurl(ctx, galleryDLReleaseAPI)
+	if curlErr != nil {
+		fallbackURL, httpErr := latestGalleryDLWindowsAsset(ctx, client, galleryDLReleaseAPI)
+		if httpErr != nil {
+			return "", fmt.Errorf("find gallery-dl release: curl: %v; Go HTTP: %w", curlErr, httpErr)
+		}
+		downloadURL = fallbackURL
 	}
 	tmp := dest + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
-	if err != nil {
-		return "", err
+	if err := downloadGalleryDLAssetWithCurl(ctx, downloadURL, tmp); err != nil {
+		if goErr := downloadGalleryDLAssetWithHTTP(ctx, client, downloadURL, tmp); goErr != nil {
+			_ = os.Remove(tmp)
+			return "", fmt.Errorf("download gallery-dl: curl: %v; Go HTTP: %w", err, goErr)
+		}
 	}
-	if _, err := io.Copy(f, resp.Body); err != nil {
-		f.Close()
+	if err := verifyGalleryDLWindowsBinary(tmp); err != nil {
 		_ = os.Remove(tmp)
 		return "", err
 	}
-	f.Close()
 	_ = os.Remove(dest)
 	if err := os.Rename(tmp, dest); err != nil {
 		return "", err
@@ -90,16 +105,145 @@ func installGalleryDLWindows(ctx context.Context, dataDir string) (string, error
 	return dest, nil
 }
 
+func latestGalleryDLWindowsAssetWithCurl(ctx context.Context, apiURL string) (string, error) {
+	data, err := runGalleryDLCurl(ctx, apiURL, "")
+	if err != nil {
+		return "", err
+	}
+	return galleryDLWindowsAssetFromJSON(data)
+}
+
+func galleryDLWindowsAssetFromJSON(data []byte) (string, error) {
+	var release galleryDLRelease
+	if err := json.Unmarshal(data, &release); err != nil {
+		return "", fmt.Errorf("decode release metadata: %w", err)
+	}
+	for _, asset := range release.Assets {
+		if asset.Name != "gallery-dl.exe" {
+			continue
+		}
+		assetURL, err := url.Parse(asset.BrowserDownloadURL)
+		if err != nil || assetURL.Scheme != "https" || assetURL.Hostname() != "codeberg.org" {
+			return "", fmt.Errorf("gallery-dl release contains an invalid Windows download URL")
+		}
+		return assetURL.String(), nil
+	}
+	return "", fmt.Errorf("latest release does not contain gallery-dl.exe")
+}
+
+func downloadGalleryDLAssetWithCurl(ctx context.Context, downloadURL, dest string) error {
+	_, err := runGalleryDLCurl(ctx, downloadURL, dest)
+	return err
+}
+
+func downloadGalleryDLAssetWithHTTP(ctx context.Context, client *http.Client, downloadURL, dest string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	f, err := os.OpenFile(dest, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	n, copyErr := io.Copy(f, resp.Body)
+	closeErr := f.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	if resp.ContentLength > 0 && n != resp.ContentLength {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+
+func runGalleryDLCurl(ctx context.Context, targetURL, outputPath string) ([]byte, error) {
+	bin, err := exec.LookPath("curl.exe")
+	if err != nil {
+		return nil, fmt.Errorf("curl.exe not found: %w", err)
+	}
+	args := []string{
+		"--fail", "--location", "--silent", "--show-error",
+		"--connect-timeout", "60", "--max-time", "900",
+		"--retry", "2", "--retry-delay", "2",
+	}
+	if outputPath != "" {
+		args = append(args, "--output", outputPath)
+	}
+	args = append(args, targetURL)
+	cmd := exec.CommandContext(ctx, bin, args...)
+	hideConsole(cmd)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		detail := strings.TrimSpace(string(output))
+		if detail != "" {
+			return nil, fmt.Errorf("%w: %s", err, detail)
+		}
+		return nil, err
+	}
+	return output, nil
+}
+
+func verifyGalleryDLWindowsBinary(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	var signature [2]byte
+	if _, err := io.ReadFull(f, signature[:]); err != nil {
+		return fmt.Errorf("downloaded gallery-dl.exe is incomplete: %w", err)
+	}
+	if string(signature[:]) != "MZ" {
+		return fmt.Errorf("downloaded gallery-dl.exe is not a valid Windows executable")
+	}
+	return nil
+}
+
+func latestGalleryDLWindowsAsset(ctx context.Context, client *http.Client, apiURL string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "StreamVault")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		return "", fmt.Errorf("release API: HTTP %d", resp.StatusCode)
+	}
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("read release metadata: %w", err)
+	}
+	return galleryDLWindowsAssetFromJSON(data)
+}
+
 // DownloadPhotos runs gallery-dl for image slideshow posts (e.g. TikTok /photo/).
 func DownloadPhotos(ctx context.Context, bin string, job *downloader.Job, downloadDir string, onProgress downloader.ProgressFunc) error {
 	if err := os.MkdirAll(downloadDir, 0o755); err != nil {
 		return err
 	}
-	sub := filepath.Join(downloadDir, "photos", sanitizeDir(job.ID[:8]))
-	_ = os.MkdirAll(sub, 0o755)
+	sub := filepath.Join(downloadDir, "photos", sanitizeDir(job.ID))
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		return err
+	}
 
 	args := []string{
-		"--dest", sub,
+		"--destination", sub,
 		"--filename", "{id}_{num}.{extension}",
 	}
 	if rate := downloader.SpeedLimit(ctx); rate > 0 {
@@ -170,21 +314,9 @@ func DownloadPhotos(ctx context.Context, bin string, job *downloader.Job, downlo
 	}
 
 	// Point job at the photos folder / first file
-	entries, _ := os.ReadDir(sub)
-	var files []string
-	for _, e := range entries {
-		if !e.IsDir() {
-			files = append(files, filepath.Join(sub, e.Name()))
-		}
-	}
-	if len(files) == 0 {
-		// gallery-dl may nest deeper
-		_ = filepath.Walk(sub, func(path string, info os.FileInfo, err error) error {
-			if err == nil && !info.IsDir() {
-				files = append(files, path)
-			}
-			return nil
-		})
+	files, totalBytes, err := downloadedPhotoFiles(sub)
+	if err != nil {
+		return fmt.Errorf("read downloaded TikTok photos: %w", err)
 	}
 	if len(files) == 0 {
 		return fmt.Errorf("gallery-dl finished but no photos were saved (post may be private or region-blocked)")
@@ -193,8 +325,8 @@ func DownloadPhotos(ctx context.Context, bin string, job *downloader.Job, downlo
 	job.SavePath = sub
 	job.TempPath = sub
 	job.FileName = fmt.Sprintf("%d photos", len(files))
-	job.Downloaded = int64(len(files))
-	job.TotalBytes = int64(len(files))
+	job.Downloaded = totalBytes
+	job.TotalBytes = totalBytes
 	now := time.Now()
 	job.CompletedAt = &now
 	job.Status = downloader.StatusCompleted
@@ -205,6 +337,23 @@ func DownloadPhotos(ctx context.Context, bin string, job *downloader.Job, downlo
 		onProgress(*job)
 	}
 	return nil
+}
+
+func downloadedPhotoFiles(root string) ([]string, int64, error) {
+	var files []string
+	var totalBytes int64
+	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+		files = append(files, path)
+		totalBytes += info.Size()
+		return nil
+	})
+	return files, totalBytes, err
 }
 
 func sanitizeDir(s string) string {
