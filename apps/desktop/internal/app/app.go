@@ -323,7 +323,7 @@ func (a *App) CanUseProFeature(feature string) bool {
 	case "batchDownload":
 		return true
 	case "convert":
-		return true
+		return a.entitlement.Features.Convert
 	case "speedLimit":
 		return true
 	case "schedule":

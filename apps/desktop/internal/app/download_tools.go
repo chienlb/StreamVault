@@ -75,6 +75,9 @@ func (a *App) AddBatch(urls []string, scheduledAt string) (BatchResult, error) {
 }
 
 func (a *App) ConvertDownload(id, format string) (string, error) {
+	if !a.CanUseProFeature("convert") {
+		return "", fmt.Errorf("conversion is not available on the current plan")
+	}
 	job, err := a.queue.Get(id)
 	if err != nil || job.Status != downloader.StatusCompleted {
 		return "", fmt.Errorf("select a completed download")
